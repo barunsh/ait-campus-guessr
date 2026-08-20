@@ -132,7 +132,15 @@ app.get('/healthz', (_req, res) => res.json({ ok: true, uptime: process.uptime()
 // these routes simply go unused.
 const dist = path.join(ROOT, '..', 'dist')
 app.use(express.static(dist))
-app.get(/.*/, (_req, res) => {
+app.get(/.*/, (req, res) => {
+  // A request that looks like a file (has an extension) must 404 when the file
+  // is missing. Falling back to index.html for those returns 200 with HTML
+  // where an image was expected, which silently hides a broken deploy behind a
+  // broken-image icon instead of a clear error.
+  if (path.extname(req.path)) {
+    return res.status(404).type('text/plain').send('Not found')
+  }
+
   const index = path.join(dist, 'index.html')
   if (!existsSync(index)) {
     return res
