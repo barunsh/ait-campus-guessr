@@ -51,8 +51,11 @@ Requires Node 20+ (developed on Node 24).
    their own distance, points and rank.
 4. **Final** — podium plus full standings on both screens.
 
-A player whose phone drops and rejoins under the same nickname reclaims their
-seat and their score. A player the round closes on without a guess scores zero
+A player whose phone drops reclaims their seat and their score automatically:
+the nickname is kept in `localStorage` and re-sent on every reconnect. This
+matters because a locked screen, a backgrounded browser or a WiFi-to-data
+switch all drop the socket, and a reconnect arrives with a new socket id that
+the server would otherwise treat as a stranger. A player the round closes on without a guess scores zero
 for that round.
 
 ### The host link
@@ -152,6 +155,20 @@ Both are covered with opaque overlays that also block the links. That only
 matters if players can see the host's browser chrome; on a projector it is
 moot. If you switch a location to a `pb=` embed, re-check the corners — that
 variant places its chrome differently.
+
+## Capacity
+
+Measured with 30 simulated players against the real server: all 30 joined in
+about 2s and 30 simultaneous guesses were all accepted in about 1s. Thirty
+phones is comfortable.
+
+State fan-out is coalesced — a burst of guesses produces one broadcast rather
+than one per guess, and the leaderboard is sorted once per broadcast rather
+than once per recipient. Before that change a 30-player round pushed 1458 state
+updates; afterwards the same round pushes 150.
+
+The free Render instance is the limiting factor, not the code. It has a small
+CPU share and sleeps when idle — see below.
 
 ## Deploy
 

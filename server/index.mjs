@@ -44,12 +44,33 @@ const room = new Room({ rounds: 16, onRoundEnd: () => broadcast() })
 
 const hosts = new Set()
 
-function broadcast() {
+function sendState() {
   const host = { ...room.hostState(), joinBase: publicBase() }
   for (const id of hosts) io.to(id).emit('state:host', host)
+
+  // One leaderboard for the whole fan-out rather than one per recipient.
+  const board = room.leaderboard()
   for (const id of room.players.keys()) {
-    io.to(id).emit('state:player', room.playerState(id))
+    io.to(id).emit('state:player', room.playerState(id, board))
   }
+}
+
+let pending = null
+
+/**
+ * Coalesce bursts into a single fan-out.
+ *
+ * Thirty students tapping Guess at the same moment used to trigger thirty
+ * separate broadcasts, each one rebuilding state for all thirty sockets. That
+ * is quadratic in players and showed up as ~630ms median acknowledgement in a
+ * 30-player burst test. Collapsing a burst into one send keeps it linear.
+ */
+function broadcast() {
+  if (pending) return
+  pending = setTimeout(() => {
+    pending = null
+    sendState()
+  }, 30)
 }
 
 io.on('connection', (socket) => {

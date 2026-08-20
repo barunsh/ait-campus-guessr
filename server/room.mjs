@@ -237,10 +237,9 @@ export class Room {
   }
 
   /** Payload for one player. Deliberately free of anything answer-shaped. */
-  playerState(id) {
+  playerState(id, board = this.leaderboard()) {
     const p = this.players.get(id)
     const revealing = this.phase === PHASE.REVEAL
-    const board = this.leaderboard()
     const mine = board.find((r) => r.id === id) ?? null
     const location = this.deck[this.index]
 

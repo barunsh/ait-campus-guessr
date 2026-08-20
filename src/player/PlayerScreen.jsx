@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Check, Loader2, MapPin, Trophy, WifiOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/Avatar'
@@ -10,9 +10,44 @@ import { formatDistance, MAX_ROUND_SCORE } from '@/lib/game'
 import { Quote } from '@/components/Quote'
 import { cn } from '@/lib/utils'
 
+const NICK_KEY = 'ait-guessr-nick'
+
+function rememberedNick() {
+  try {
+    return window.localStorage.getItem(NICK_KEY) || null
+  } catch {
+    return null
+  }
+}
+
+function rememberNick(nick) {
+  try {
+    if (nick) window.localStorage.setItem(NICK_KEY, nick)
+    else window.localStorage.removeItem(NICK_KEY)
+  } catch {
+    /* private mode: reconnect just falls back to the join screen */
+  }
+}
+
 export function PlayerScreen() {
-  const { state, status, emit } = useGameSocket()
   const [error, setError] = useState(null)
+
+  // A phone that locks its screen, sleeps, or switches WiFi drops the socket
+  // and reconnects with a new id. Re-claim the same nickname automatically so
+  // the student is not thrown back to the join screen mid-game; the server
+  // hands them back their seat and their score.
+  const reclaimSeat = useCallback((send) => {
+    const nick = rememberedNick()
+    if (!nick) return
+    send('player:join', nick, (res) => {
+      if (res?.error) {
+        rememberNick(null)
+        setError(res.error)
+      }
+    })
+  }, [])
+
+  const { state, status, emit } = useGameSocket({ onConnect: reclaimSeat })
 
   if (!state) {
     return (
@@ -72,6 +107,7 @@ function JoinScreen({ emit, error, setError }) {
     emit('player:join', value, (res) => {
       setBusy(false)
       if (res?.error) setError(res.error)
+      else rememberNick(value)
     })
   }
 
