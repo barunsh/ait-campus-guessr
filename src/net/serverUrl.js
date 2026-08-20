@@ -14,7 +14,25 @@
  */
 export const SERVER_URL = import.meta.env.VITE_SERVER_URL?.trim() || undefined
 
-/** The address players type or scan. Always this page's own origin. */
-export function joinUrl() {
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+
+/** True when this page was opened on the host machine's own loopback. */
+export function isLoopback() {
+  return LOOPBACK.has(window.location.hostname)
+}
+
+/**
+ * The address players type or scan.
+ *
+ * Normally this page's own origin, which is already correct whether the host
+ * opened the LAN address or a deployed URL. The exception is loopback: a QR of
+ * http://localhost:3001/ is unscannable, because "localhost" on a student's
+ * phone means the phone. In that case fall back to the reachable address the
+ * server advertises.
+ */
+export function joinUrl(serverAdvertisedBase) {
+  if (isLoopback() && serverAdvertisedBase) {
+    return `${serverAdvertisedBase.replace(/\/$/, '')}/`
+  }
   return `${window.location.origin}/`
 }

@@ -30,6 +30,12 @@ const corsOrigin = ALLOWED_ORIGINS.length > 0 ? ALLOWED_ORIGINS : true
 // sent to a player socket.
 const HOST_KEY = process.env.HOST_KEY ?? randomBytes(12).toString('base64url')
 
+/** The address a phone on the LAN (or the public internet) can actually reach. */
+function publicBase() {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '')
+  return `http://${lanAddress()}:${PORT}`
+}
+
 const app = express()
 const http = createServer(app)
 const io = new Server(http, { cors: { origin: corsOrigin, credentials: true } })
@@ -43,7 +49,7 @@ const room = new Room({
 const hosts = new Set()
 
 function broadcast() {
-  const host = room.hostState()
+  const host = { ...room.hostState(), joinBase: publicBase() }
   for (const id of hosts) io.to(id).emit('state:host', host)
   for (const id of room.players.keys()) {
     io.to(id).emit('state:player', room.playerState(id))
@@ -56,7 +62,7 @@ io.on('connection', (socket) => {
   if (isHost) {
     hosts.add(socket.id)
     socket.emit('host:ok')
-    socket.emit('state:host', room.hostState())
+    socket.emit('state:host', { ...room.hostState(), joinBase: publicBase() })
 
     socket.on('host:configure', (cfg = {}) => {
       room.configure({
@@ -147,7 +153,7 @@ function lanAddress() {
 }
 
 http.listen(PORT, () => {
-  const base = process.env.PUBLIC_URL?.replace(/\/$/, '') ?? `http://${lanAddress()}:${PORT}`
+  const base = publicBase()
   console.log('\n  AIT Campus Guessr server\n')
   console.log(`  Players join   ${base}/`)
   console.log(`  Host console   ${base}/?host=${HOST_KEY}`)

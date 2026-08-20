@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   Users, Play, SkipForward, RotateCcw, Wifi, WifiOff, Copy, Check,
+  TriangleAlert,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/Avatar'
@@ -8,7 +9,7 @@ import { Leaderboard, Podium } from '@/components/Leaderboard'
 import { TimerBar } from '@/components/Timer'
 import { CampusMap } from '@/components/CampusMap'
 import { useCountdown, useGameSocket } from '@/net/useGameSocket'
-import { joinUrl } from '@/net/serverUrl'
+import { isLoopback, joinUrl } from '@/net/serverUrl'
 import { JoinQR } from '@/components/JoinQR'
 import { ROUND_SECONDS_CHOICES } from '@/lib/game'
 import { cn } from '@/lib/utils'
@@ -72,8 +73,10 @@ function ConnectionPill({ status }) {
 }
 
 function HostLobby({ state, emit }) {
-  const [url] = useState(joinUrl)
+  const url = joinUrl(state.joinBase)
   const [copied, setCopied] = useState(false)
+  // Opened on localhost: phones cannot reach that, so the QR would be dead.
+  const loopbackWarning = isLoopback() && Boolean(state.joinBase)
 
   const players = state.leaderboard
   const canStart = players.length > 0
@@ -96,6 +99,30 @@ function HostLobby({ state, emit }) {
         </h1>
         <p className="mt-3 text-muted">Host console</p>
       </header>
+
+      {loopbackWarning && (
+        <div className="flex items-start gap-3 rounded-2xl border border-gold/40 bg-gold/10 p-4">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0 text-gold" />
+          <div className="min-w-0 text-sm">
+            <p className="font-bold text-gold">
+              You opened this on localhost
+            </p>
+            <p className="mt-1 text-muted">
+              Phones cannot reach <code>localhost</code> — it means the phone
+              itself. The QR below already points at{' '}
+              <span className="font-semibold text-ink">{state.joinBase}</span>{' '}
+              so scanning still works, but open the host console there too so
+              everything matches:
+            </p>
+            <a
+              href={`${state.joinBase}/?host=${hostKeyFromUrl()}`}
+              className="mt-2 inline-block break-all font-semibold text-accent underline"
+            >
+              {state.joinBase}/?host=…
+            </a>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-col items-center gap-6 rounded-3xl border border-accent/30 bg-accent/10 p-6 sm:flex-row sm:gap-8 sm:p-8">
         <JoinQR
@@ -201,6 +228,11 @@ function HostLobby({ state, emit }) {
       </Button>
     </div>
   )
+}
+
+/** Reads the key back out of the address bar to build the matching LAN link. */
+function hostKeyFromUrl() {
+  return new URLSearchParams(window.location.search).get('host') ?? ''
 }
 
 function Setting({ label, children }) {
