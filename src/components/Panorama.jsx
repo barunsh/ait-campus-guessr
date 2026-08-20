@@ -1,4 +1,17 @@
 export function Panorama({ location }) {
+  // A location is either a photograph or a Street View embed.
+  if (location.imageUrl) {
+    return (
+      <div className="absolute inset-0 overflow-hidden bg-bg">
+        <img
+          src={location.imageUrl}
+          alt="Where on campus is this?"
+          className="h-full w-full object-cover"
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="absolute inset-0 overflow-hidden bg-bg">
       <iframe

@@ -1,8 +1,16 @@
 // Shared Leaflet configuration for the AIT campus.
-export const CAMPUS_CENTER = { lat: 14.0785, lng: 100.6148 }
+export const CAMPUS_CENTER = { lat: 14.0792, lng: 100.61 }
+
+// Sized to the photo set with roughly 200 m of margin on every side.
+// The photos span 14.0765..14.0819 lat, 100.6051..100.6148 lng — the original
+// bounds put the westernmost one about 10 m inside the edge, which pinned a
+// marker against a wall the player could not pan past, and left a large dead
+// area to the east where no location exists.
+// Widen this if you add photos outside the range; a truth marker outside the
+// bounds is unreachable.
 export const CAMPUS_BOUNDS = [
-  [14.07, 100.605],
-  [14.087, 100.626],
+  [14.0745, 100.6032],
+  [14.0838, 100.6168],
 ]
 
 export const MAP_OPTIONS = {
