@@ -6,6 +6,11 @@
 // it. Re-run scripts/import-photos.sh if you add more; do not hand-copy files
 // into public/locations/.
 //
+// A photo's GPS records where the photographer stood, which is not always the
+// answer. Where a shot is *of* a landmark across a road or a field, the
+// coordinate is repointed to the landmark itself so a player aiming at the
+// obvious target scores well. Those entries are marked below.
+//
 // `imageUrl` is what the host screen shows. A location may instead carry an
 // `embedUrl` (a keyless Google Street View iframe) and the host will fall back
 // to that — see git history for the Street View seed set. Players receive
@@ -56,9 +61,10 @@ export const LOCATIONS = [
   {
     id: 7,
     name: '7-Eleven',
+    // repointed to the landmark, not the camera position
     imageUrl: '/locations/IMG_1719.jpg',
-    lat: 14.078336,
-    lng: 100.608422,
+    lat: 14.078435,
+    lng: 100.608392,
   },
   {
     id: 8,
@@ -97,7 +103,7 @@ export const LOCATIONS = [
   },
   {
     id: 13,
-    name: 'Guard booth on the main road',
+    name: 'Gate 2',
     imageUrl: '/locations/IMG_1740.jpg',
     lat: 14.076536,
     lng: 100.60717,
@@ -111,14 +117,15 @@ export const LOCATIONS = [
   },
   {
     id: 15,
-    name: 'Sports field building',
+    name: 'AIT International School',
+    // repointed to the landmark, not the camera position
     imageUrl: '/locations/IMG_1746.jpg',
-    lat: 14.077561,
-    lng: 100.605683,
+    lat: 14.076563,
+    lng: 100.605476,
   },
   {
     id: 16,
-    name: 'UFM shops and stone tables',
+    name: 'UFM',
     imageUrl: '/locations/UFM.jpg',
     lat: 14.0783,
     lng: 100.614547,

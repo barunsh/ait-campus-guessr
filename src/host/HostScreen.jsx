@@ -6,12 +6,10 @@ import {
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/Avatar'
 import { Leaderboard, Podium } from '@/components/Leaderboard'
-import { TimerBar } from '@/components/Timer'
 import { CampusMap } from '@/components/CampusMap'
-import { useCountdown, useGameSocket } from '@/net/useGameSocket'
+import { useGameSocket } from '@/net/useGameSocket'
 import { isLoopback, joinUrl } from '@/net/serverUrl'
 import { JoinQR } from '@/components/JoinQR'
-import { ROUND_SECONDS_CHOICES } from '@/lib/game'
 import { cn } from '@/lib/utils'
 
 const ROUND_CHOICES = [3, 5, 10]
@@ -158,40 +156,27 @@ function HostLobby({ state, emit }) {
         </div>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        <Setting label="Rounds">
-          <div className="flex gap-2">
-            {ROUND_CHOICES.map((n) => {
-              const tooMany = n > state.maxRounds
-              return (
-                <ChoiceButton
-                  key={n}
-                  active={state.rounds === n}
-                  disabled={tooMany}
-                  title={tooMany ? `Only ${state.maxRounds} locations` : undefined}
-                  onClick={() => emit('host:configure', { rounds: n })}
-                >
-                  {n}
-                </ChoiceButton>
-              )
-            })}
-          </div>
-        </Setting>
-
-        <Setting label="Seconds per round">
-          <div className="flex flex-wrap gap-2">
-            {ROUND_SECONDS_CHOICES.map((s) => (
+      <Setting label="Rounds">
+        <div className="flex flex-wrap gap-2">
+          {ROUND_CHOICES.map((n) => {
+            const tooMany = n > state.maxRounds
+            return (
               <ChoiceButton
-                key={s}
-                active={state.roundSeconds === s}
-                onClick={() => emit('host:configure', { roundSeconds: s })}
+                key={n}
+                active={state.rounds === n}
+                disabled={tooMany}
+                title={tooMany ? `Only ${state.maxRounds} locations` : undefined}
+                onClick={() => emit('host:configure', { rounds: n })}
               >
-                {s}
+                {n}
               </ChoiceButton>
-            ))}
-          </div>
-        </Setting>
-      </div>
+            )
+          })}
+          <p className="ml-1 self-center text-sm text-muted">
+            No time limit — you end each round.
+          </p>
+        </div>
+      </Setting>
 
       <div>
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted">
@@ -295,7 +280,8 @@ function Media({ media }) {
 }
 
 function HostRound({ state, emit }) {
-  const { seconds } = useCountdown(state.endsAt)
+  const everyoneIn =
+    state.playerCount > 0 && state.answered >= state.playerCount
 
   return (
     <div className="absolute inset-0 flex flex-col">
@@ -315,25 +301,25 @@ function HostRound({ state, emit }) {
             </p>
           </div>
 
-          <TimerBar
-            seconds={seconds}
-            total={state.roundSeconds}
-            className="min-w-0 flex-1"
-          />
-
-          <div className="shrink-0 text-right">
+          <div className="min-w-0 flex-1 text-center">
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
               Locked in
             </p>
-            <p className="text-2xl font-black leading-none text-truth">
+            <p className="text-3xl font-black leading-none text-truth">
               {state.answered}
               <span className="text-muted">/{state.playerCount}</span>
             </p>
           </div>
 
-          <Button variant="secondary" onClick={() => emit('host:skip')}>
+          {/* With no clock, this button is the only way a round ends when
+              somebody never guesses. Highlight it once everyone is in. */}
+          <Button
+            size="lg"
+            variant={everyoneIn ? 'success' : 'secondary'}
+            onClick={() => emit('host:skip')}
+          >
             <SkipForward className="size-4" />
-            End round
+            {everyoneIn ? 'Everyone in — reveal' : 'End round'}
           </Button>
         </div>
       </div>

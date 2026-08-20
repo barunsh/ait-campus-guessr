@@ -5,11 +5,6 @@ export const MAX_ROUND_SCORE = 5000
 export const DECAY_METRES = 120
 export const PERFECT_RADIUS_METRES = 10
 
-// Seconds a player gets to lock in a guess. The host can override this per
-// game from the lobby; this is just the default the lobby starts on.
-export const DEFAULT_ROUND_SECONDS = 40
-export const ROUND_SECONDS_CHOICES = [20, 30, 40, 60, 90]
-
 const EARTH_RADIUS_M = 6371000
 const toRad = (deg) => (deg * Math.PI) / 180
 

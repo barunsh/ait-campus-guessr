@@ -7,7 +7,6 @@ import { networkInterfaces } from 'node:os'
 import express from 'express'
 import { Server } from 'socket.io'
 import { Room, PHASE } from './room.mjs'
-import { DEFAULT_ROUND_SECONDS } from '../src/lib/game.js'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 // Hosts inject PORT. Never hard-code it in production.
@@ -40,11 +39,7 @@ const app = express()
 const http = createServer(app)
 const io = new Server(http, { cors: { origin: corsOrigin, credentials: true } })
 
-const room = new Room({
-  rounds: 5,
-  roundSeconds: DEFAULT_ROUND_SECONDS,
-  onRoundEnd: () => broadcast(),
-})
+const room = new Room({ rounds: 5, onRoundEnd: () => broadcast() })
 
 const hosts = new Set()
 
@@ -65,10 +60,7 @@ io.on('connection', (socket) => {
     socket.emit('state:host', { ...room.hostState(), joinBase: publicBase() })
 
     socket.on('host:configure', (cfg = {}) => {
-      room.configure({
-        rounds: Number(cfg.rounds),
-        roundSeconds: Number(cfg.roundSeconds),
-      })
+      room.configure({ rounds: Number(cfg.rounds) })
       broadcast()
     })
 

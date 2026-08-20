@@ -35,18 +35,3 @@ export function useGameSocket({ hostKey } = {}) {
 
   return { state, status, denied, ...api }
 }
-
-/** Live seconds remaining against a server-issued deadline. */
-export function useCountdown(endsAt) {
-  const [now, setNow] = useState(() => Date.now())
-
-  useEffect(() => {
-    if (!endsAt) return
-    const id = setInterval(() => setNow(Date.now()), 100)
-    return () => clearInterval(id)
-  }, [endsAt])
-
-  if (!endsAt) return { seconds: null, fraction: 0 }
-  const msLeft = Math.max(0, endsAt - now)
-  return { seconds: Math.ceil(msLeft / 1000), msLeft }
-}

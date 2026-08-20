@@ -4,9 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/Avatar'
 import { CampusMap } from '@/components/CampusMap'
 import { Leaderboard } from '@/components/Leaderboard'
-import { TimerBar } from '@/components/Timer'
 import { ScoreCounter } from '@/components/ScoreCounter'
-import { useCountdown, useGameSocket } from '@/net/useGameSocket'
+import { useGameSocket } from '@/net/useGameSocket'
 import { formatDistance, MAX_ROUND_SCORE } from '@/lib/game'
 import { cn } from '@/lib/utils'
 
@@ -147,12 +146,11 @@ function PlayerLobby({ state }) {
 
 function PlayerRound({ state, emit }) {
   const [guess, setGuess] = useState(null)
-  const { seconds } = useCountdown(state.endsAt)
   const locked = state.hasGuessed
 
   return (
     <div className="absolute inset-0 flex flex-col">
-      <header className="shrink-0 space-y-2 border-b border-line bg-surface p-3">
+      <header className="shrink-0 border-b border-line bg-surface p-3">
         <div className="flex items-center justify-between text-sm">
           <span className="font-bold">
             Round {state.roundNumber}
@@ -162,7 +160,6 @@ function PlayerRound({ state, emit }) {
             {state.total.toLocaleString()} pts
           </span>
         </div>
-        <TimerBar seconds={seconds} total={state.roundSeconds} />
       </header>
 
       <div className="relative min-h-0 flex-1">
@@ -205,7 +202,7 @@ function PlayerRound({ state, emit }) {
 
 function PlayerReveal({ state }) {
   const r = state.result
-  const timedOut = r?.timedOut
+  const noGuess = r?.noGuess
 
   return (
     <div className="absolute inset-0 flex flex-col">
@@ -221,9 +218,9 @@ function PlayerReveal({ state }) {
       </div>
 
       <div className="shrink-0 space-y-4 border-t border-line bg-surface p-4">
-        {timedOut ? (
+        {noGuess ? (
           <p className="text-center text-lg font-black text-danger">
-            Out of time — no points
+            No guess — no points
           </p>
         ) : (
           <div className="flex items-end justify-between">

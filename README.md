@@ -39,20 +39,20 @@ Requires Node 20+ (developed on Node 24).
 
 ## How a game runs
 
-1. **Lobby** — the host picks rounds and seconds per round. Players join with a
+1. **Lobby** — the host picks the number of rounds. Players join with a
    nickname and appear as coloured tiles. The host starts when everyone is in.
-2. **Round** — the host screen shows the panorama and a countdown. Players see
-   only a map, a timer and a Guess button. The round ends when the clock runs
-   out or everyone has locked in, whichever comes first. The host can also end
-   it early.
+2. **Round** — the host screen shows the photograph and a locked-in counter.
+   Players see only a map and a Guess button. **There is no time limit:** the
+   round ends when every connected player has locked in, or when the host
+   presses End round.
 3. **Reveal** — the host map shows every player's pin labelled with their name,
    lines back to the true spot, and the updated leaderboard. Each player sees
    their own distance, points and rank.
 4. **Final** — podium plus full standings on both screens.
 
 A player whose phone drops and rejoins under the same nickname reclaims their
-seat and their score. A player who misses the buzzer scores zero for that
-round.
+seat and their score. A player the round closes on without a guess scores zero
+for that round.
 
 ### The host link
 
@@ -107,10 +107,10 @@ maximum. `DECAY_METRES` in [`src/lib/game.js`](src/lib/game.js) is one line;
 
 | What | Where |
 | --- | --- |
-| Scoring curve, default round seconds | [`src/lib/game.js`](src/lib/game.js) |
+| Scoring curve | [`src/lib/game.js`](src/lib/game.js) |
 | Map centre, zoom, campus bounds | [`src/lib/map.js`](src/lib/map.js) |
 | Colours and animations | [`src/index.css`](src/index.css) |
-| Game rules, timer, payloads | [`server/room.mjs`](server/room.mjs) |
+| Game rules, payloads | [`server/room.mjs`](server/room.mjs) |
 
 ## Anti-cheat
 

@@ -18,28 +18,23 @@ export const PHASE = {
  * panorama, and only the reveal payload carries the truth.
  */
 export class Room {
-  constructor({ rounds, roundSeconds, onRoundEnd }) {
+  constructor({ rounds, onRoundEnd }) {
     this.phase = PHASE.LOBBY
     this.players = new Map()
     this.deck = []
     this.index = -1
-    this.endsAt = null
-    this.timer = null
     this.onRoundEnd = onRoundEnd
-    this.configure({ rounds, roundSeconds })
+    this.configure({ rounds })
   }
 
   get maxRounds() {
     return LOCATIONS.length
   }
 
-  configure({ rounds, roundSeconds }) {
+  configure({ rounds }) {
     if (this.phase !== PHASE.LOBBY) return
     if (Number.isFinite(rounds)) {
       this.rounds = Math.max(1, Math.min(Math.trunc(rounds), this.maxRounds))
-    }
-    if (Number.isFinite(roundSeconds)) {
-      this.roundSeconds = Math.max(5, Math.min(Math.trunc(roundSeconds), 300))
     }
   }
 
@@ -102,20 +97,18 @@ export class Room {
   nextRound() {
     if (this.index + 1 >= this.deck.length) {
       this.phase = PHASE.FINAL
-      this.clearTimer()
       return true
     }
     this.index += 1
     this.phase = PHASE.ROUND
-    this.endsAt = Date.now() + this.roundSeconds * 1000
 
     for (const p of this.players.values()) {
       p.guess = null
       p.guessedAt = null
     }
 
-    this.clearTimer()
-    this.timer = setTimeout(() => this.endRound(), this.roundSeconds * 1000)
+    // No deadline: a round runs until every connected player has locked in, or
+    // until the host closes it.
     return true
   }
 
@@ -142,7 +135,6 @@ export class Room {
 
   endRound() {
     if (this.phase !== PHASE.ROUND) return
-    this.clearTimer()
     this.phase = PHASE.REVEAL
 
     const location = this.deck[this.index]
@@ -155,25 +147,18 @@ export class Room {
         p.total += score
         p.rounds.push({ distance, score, guess: p.guess, timedOut: false })
       } else {
-        // No guess before the buzzer scores nothing.
-        p.rounds.push({ distance: null, score: 0, guess: null, timedOut: true })
+        // Round closed before this player locked in: no points.
+        p.rounds.push({ distance: null, score: 0, guess: null, noGuess: true })
       }
     }
 
     this.onRoundEnd?.()
   }
 
-  clearTimer() {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = null
-  }
-
   reset() {
-    this.clearTimer()
     this.phase = PHASE.LOBBY
     this.deck = []
     this.index = -1
-    this.endsAt = null
     for (const [id, p] of this.players) {
       if (!p.connected) this.players.delete(id)
       else Object.assign(p, { total: 0, rounds: [], guess: null, guessedAt: null })
@@ -198,7 +183,7 @@ export class Room {
             ? {
                 distance: last.distance,
                 score: last.score,
-                timedOut: last.timedOut,
+                noGuess: last.noGuess,
               }
             : null,
           guessedAt: p.guessedAt,
@@ -220,12 +205,13 @@ export class Room {
     return {
       phase: this.phase,
       rounds: this.rounds,
-      roundSeconds: this.roundSeconds,
       maxRounds: this.maxRounds,
       roundNumber: this.index + 1,
       totalRounds: this.deck.length || this.rounds,
-      endsAt: this.endsAt,
-      answered: [...this.players.values()].filter((p) => p.guess).length,
+      // Both counted over connected players only, so the ratio cannot show
+      // something like "1/0" after someone guesses and then drops.
+      answered: [...this.players.values()].filter((p) => p.connected && p.guess)
+        .length,
       playerCount: [...this.players.values()].filter((p) => p.connected).length,
       leaderboard: this.leaderboard(),
       media:
@@ -259,8 +245,6 @@ export class Room {
       nick: p?.nick ?? null,
       roundNumber: this.index + 1,
       totalRounds: this.deck.length || this.rounds,
-      roundSeconds: this.roundSeconds,
-      endsAt: this.phase === PHASE.ROUND ? this.endsAt : null,
       hasGuessed: Boolean(p?.guess),
       total: p?.total ?? 0,
       rank: mine?.rank ?? null,

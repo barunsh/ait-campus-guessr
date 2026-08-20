@@ -44,7 +44,7 @@ export function Leaderboard({ rows, highlightId, showLastRound = true, compact }
 
             {showLastRound && row.lastRound && (
               <span className="shrink-0 text-right text-xs text-muted">
-                {row.lastRound.timedOut ? (
+                {row.lastRound.noGuess ? (
                   <span className="text-danger">no guess</span>
                 ) : (
                   <>
