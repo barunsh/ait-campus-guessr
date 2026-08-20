@@ -42,9 +42,33 @@ export class Room {
     }
   }
 
-  addPlayer(id, nickname) {
+  addPlayer(id, nickname, token) {
     const nick = String(nickname ?? '').trim().slice(0, 20)
     if (!nick) return { error: 'Enter a nickname.' }
+    const key = typeof token === 'string' && token.length ? token : null
+
+    // A device keeps a token across reloads, so identity survives even when
+    // the server has not noticed the old socket is gone. Without this, a phone
+    // that reconnects inside the ping timeout is told its own nickname is
+    // taken — by its own ghost.
+    const mine = key
+      ? [...this.players.values()].find((p) => p.token === key)
+      : null
+
+    if (mine) {
+      const previousId = mine.id
+      this.players.delete(previousId)
+      mine.id = id
+      mine.connected = true
+      // Let them change name on the way back in, but not to one someone else
+      // is actively using.
+      const clash = [...this.players.values()].some(
+        (p) => p.connected && p.nick.toLowerCase() === nick.toLowerCase(),
+      )
+      if (!clash) mine.nick = nick
+      this.players.set(id, mine)
+      return { ok: true, reclaimed: true, previousId, nick: mine.nick }
+    }
 
     const sameNick = [...this.players.values()].filter(
       (p) => p.nick.toLowerCase() === nick.toLowerCase(),
@@ -53,28 +77,31 @@ export class Room {
       return { error: 'That nickname is taken.' }
     }
 
-    // A dropped phone rejoining under the same nickname reclaims its seat and
-    // its score rather than appearing twice on the board.
+    // No token match but the name is free and previously used: hand back that
+    // seat and its score.
     const orphan = sameNick[0]
     if (orphan) {
-      this.players.delete(orphan.id)
+      const previousId = orphan.id
+      this.players.delete(previousId)
       orphan.id = id
       orphan.connected = true
+      if (key) orphan.token = key
       this.players.set(id, orphan)
-      return { ok: true, reclaimed: true }
+      return { ok: true, reclaimed: true, previousId, nick: orphan.nick }
     }
 
     // Late joiners are allowed in, they just start on zero.
     this.players.set(id, {
       id,
       nick,
+      token: key,
       total: 0,
       connected: true,
       rounds: [],
       guess: null,
       guessedAt: null,
     })
-    return { ok: true }
+    return { ok: true, nick }
   }
 
   removePlayer(id) {

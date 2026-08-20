@@ -69,8 +69,17 @@ no single failure shows up as "it disconnected me":
    `focus`, so waking the phone retries immediately instead of waiting out a
    backoff.
 5. **Infinite, fast retries** — 500ms to 3s, never gives up.
-6. **Nickname re-claim** as the last line: if recovery expired, the phone
-   re-sends its stored nickname and gets its seat and score back.
+6. **A device token** as the last line. Each phone generates a UUID once and
+   keeps it in `localStorage`; the join sends it alongside the nickname and the
+   server matches the seat on the token.
+
+   The nickname alone is not enough. After a drop the server may still believe
+   the old socket is alive — with a 120s ping timeout, for up to two minutes —
+   so a rejoin under the same name would be refused as "that nickname is
+   taken", by the person's own ghost. The token matches regardless, hands back
+   the score, and disconnects the stale socket so it stops blocking the round
+   from ending. A *different* device asking for a name that is genuinely in use
+   is still refused.
 
 The host screen also pings `/healthz` every four minutes, so a free Render
 instance cannot fall asleep while a lobby sits open waiting for students.

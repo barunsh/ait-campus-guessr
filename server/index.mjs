@@ -157,10 +157,22 @@ io.on('connection', (socket) => {
 
   socket.emit('state:player', room.playerState(socket.id))
 
-  socket.on('player:join', (nickname, ack) => {
-    const res = room.addPlayer(socket.id, nickname)
+  socket.on('player:join', (payload, ack) => {
+    // Older clients sent a bare string; new ones send { nick, token }.
+    const nickname = typeof payload === 'string' ? payload : payload?.nick
+    const token = typeof payload === 'string' ? null : payload?.token
+
+    const res = room.addPlayer(socket.id, nickname, token)
     ack?.(res)
-    if (res.ok) broadcast()
+
+    if (res.ok) {
+      // Drop the stale socket this seat used to belong to, so a ghost cannot
+      // sit in the connected count blocking the round from ending.
+      if (res.previousId && res.previousId !== socket.id) {
+        io.sockets.sockets.get(res.previousId)?.disconnect(true)
+      }
+      broadcast()
+    }
   })
 
   socket.on('player:guess', (payload = {}, ack) => {

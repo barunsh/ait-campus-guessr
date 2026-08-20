@@ -65,19 +65,20 @@ export const LOCATIONS = [
   {
     id: 6,
     name: 'AIT Square Bicycle Shop',
+    // pinned on the shop itself, not the camera position
     imageUrl: '/locations/IMG_1717.jpg',
     difficulty: 'medium',
-    lat: 14.07915,
-    lng: 100.611647,
+    lat: 14.078402,
+    lng: 100.611359,
   },
   {
     id: 7,
     name: '7-Eleven',
-    // repointed to the landmark, not the camera position
+    // just in front of the store entrance
     imageUrl: '/locations/IMG_1719.jpg',
     difficulty: 'easy',
-    lat: 14.078435,
-    lng: 100.608392,
+    lat: 14.078395,
+    lng: 100.608404,
   },
   {
     id: 8,

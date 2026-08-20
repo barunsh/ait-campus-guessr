@@ -12,6 +12,28 @@ import { Quote } from '@/components/Quote'
 import { cn } from '@/lib/utils'
 
 const NICK_KEY = 'ait-guessr-nick'
+const TOKEN_KEY = 'ait-guessr-token'
+
+/**
+ * A stable id for this device, created once and kept across reloads.
+ *
+ * The nickname alone is not enough to re-identify someone: after a drop the
+ * server may still believe the old socket is alive, and would refuse the
+ * rejoin because the name looks taken — by that same person's ghost. The token
+ * matches the seat regardless.
+ */
+function deviceToken() {
+  try {
+    let t = window.localStorage.getItem(TOKEN_KEY)
+    if (!t) {
+      t = crypto.randomUUID?.() ?? String(Math.random()).slice(2) + Date.now()
+      window.localStorage.setItem(TOKEN_KEY, t)
+    }
+    return t
+  } catch {
+    return null
+  }
+}
 
 function rememberedNick() {
   try {
@@ -52,6 +74,8 @@ export function PlayerScreen() {
   // not silently re-join, and send this phone back to the name screen.
   const handleKicked = useCallback(() => {
     rememberNick(null)
+    // Deliberately keep the device token: it identifies the device, not the
+    // seat, and a fresh join should still get a clean row.
     setError(null)
   }, [])
 
@@ -119,10 +143,10 @@ function JoinScreen({ emit, error, setError }) {
     const value = nick.trim()
     if (!value || busy) return
     setBusy(true)
-    emit('player:join', value, (res) => {
+    emit('player:join', { nick: value, token: deviceToken() }, (res) => {
       setBusy(false)
       if (res?.error) setError(res.error)
-      else rememberNick(value)
+      else rememberNick(res?.nick ?? value)
     })
   }
 
