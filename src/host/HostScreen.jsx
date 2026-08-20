@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   Users, Play, SkipForward, RotateCcw, Wifi, WifiOff, Copy, Check,
-  TriangleAlert, Sparkles,
+  TriangleAlert, Sparkles, UserX,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/Avatar'
@@ -73,6 +73,7 @@ function ConnectionPill({ status }) {
 function HostLobby({ state, emit }) {
   const url = joinUrl(state.joinBase)
   const [copied, setCopied] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
   // Opened on localhost: phones cannot reach that, so the QR would be dead.
   const loopbackWarning = isLoopback() && Boolean(state.joinBase)
 
@@ -211,9 +212,39 @@ function HostLobby({ state, emit }) {
       </div>
 
       <div>
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted">
-          <Users className="size-4" />
-          {players.length} joined
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-muted">
+            <Users className="size-4" />
+            {players.length} joined
+          </div>
+
+          {players.length > 0 && (
+            // Two-step on purpose: a stray click here during a live session
+            // would throw the whole room out.
+            <button
+              type="button"
+              onClick={() => {
+                if (confirmClear) {
+                  emit('host:clearPlayers')
+                  setConfirmClear(false)
+                } else {
+                  setConfirmClear(true)
+                  setTimeout(() => setConfirmClear(false), 4000)
+                }
+              }}
+              className={cn(
+                'flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition-all',
+                confirmClear
+                  ? 'border-danger bg-danger text-white'
+                  : 'border-line bg-surface-2 text-muted hover:border-danger hover:text-danger',
+              )}
+            >
+              <UserX className="size-4" />
+              {confirmClear
+                ? `Remove all ${players.length}? Tap again`
+                : 'Clear players'}
+            </button>
+          )}
         </div>
         {players.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line py-10 text-center text-muted">

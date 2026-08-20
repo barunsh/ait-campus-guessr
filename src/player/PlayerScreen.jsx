@@ -47,7 +47,17 @@ export function PlayerScreen() {
     })
   }, [])
 
-  const { state, status, emit } = useGameSocket({ onConnect: reclaimSeat })
+  // Host cleared the room: drop the saved nickname so the next connect does
+  // not silently re-join, and send this phone back to the name screen.
+  const handleKicked = useCallback(() => {
+    rememberNick(null)
+    setError(null)
+  }, [])
+
+  const { state, status, emit } = useGameSocket({
+    onConnect: reclaimSeat,
+    onKicked: handleKicked,
+  })
 
   if (!state) {
     return (

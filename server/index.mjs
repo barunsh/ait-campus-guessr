@@ -109,6 +109,19 @@ io.on('connection', (socket) => {
       broadcast()
     })
 
+    socket.on('host:clearPlayers', () => {
+      const removed = room.clearPlayers()
+      // The normal fan-out only reaches sockets still in the room, and these
+      // are not any more — so tell them directly. `player:kicked` also makes
+      // the phone forget its saved nickname; without that the auto-rejoin on
+      // the next reconnect would quietly put everyone straight back in.
+      for (const id of removed) {
+        io.to(id).emit('player:kicked')
+        io.to(id).emit('state:player', room.playerState(id))
+      }
+      broadcast()
+    })
+
     socket.on('disconnect', () => hosts.delete(socket.id))
     return
   }

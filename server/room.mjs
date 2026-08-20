@@ -159,6 +159,20 @@ export class Room {
     this.onRoundEnd?.()
   }
 
+  /**
+   * Empty the room completely and return the ids that were in it.
+   * `reset()` only drops disconnected players and zeroes the rest; this throws
+   * everyone out so the host can start from a clean sheet.
+   */
+  clearPlayers() {
+    const ids = [...this.players.keys()]
+    this.players.clear()
+    this.phase = PHASE.LOBBY
+    this.deck = []
+    this.index = -1
+    return ids
+  }
+
   reset() {
     this.phase = PHASE.LOBBY
     this.deck = []

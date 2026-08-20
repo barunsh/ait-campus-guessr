@@ -3,7 +3,7 @@ import { io } from 'socket.io-client'
 import { SERVER_URL } from '@/net/serverUrl'
 
 /** The host key travels in the socket handshake, never in a game message. */
-export function useGameSocket({ hostKey, onConnect } = {}) {
+export function useGameSocket({ hostKey, onConnect, onKicked } = {}) {
   const [state, setState] = useState(null)
   const [status, setStatus] = useState('connecting')
   const [denied, setDenied] = useState(false)
@@ -13,6 +13,11 @@ export function useGameSocket({ hostKey, onConnect } = {}) {
   useEffect(() => {
     onConnectRef.current = onConnect
   }, [onConnect])
+
+  const onKickedRef = useRef(onKicked)
+  useEffect(() => {
+    onKickedRef.current = onKicked
+  }, [onKicked])
 
   useEffect(() => {
     // SERVER_URL undefined -> same origin. Set -> cross-origin backend.
@@ -35,6 +40,7 @@ export function useGameSocket({ hostKey, onConnect } = {}) {
     socket.on('state:host', setState)
     socket.on('state:player', setState)
     socket.on('host:denied', () => setDenied(true))
+    socket.on('player:kicked', () => onKickedRef.current?.())
 
     return () => socket.close()
   }, [hostKey])

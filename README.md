@@ -226,6 +226,19 @@ above), then:
 Both portals are then on the Netlify domain; the Render service is only spoken
 to over the socket.
 
+### Clearing the room
+
+The lobby has a **Clear players** button once anyone has joined. It removes
+everyone — names and scores — and sends each phone back to the nickname screen.
+It is two-step: the first tap arms it, a second within four seconds confirms.
+
+It also tells each phone to forget its saved nickname. Without that the
+auto-rejoin described above would put everyone straight back in on their next
+reconnect, which is the opposite of what the button is for.
+
+Note that **Back to lobby** on the final screen is a different thing: it keeps
+everyone in the room and only zeroes the scores.
+
 ### Joining
 
 The host lobby shows a **QR code of the player URL**, sized for a projector.
