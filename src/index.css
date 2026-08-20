@@ -13,6 +13,9 @@
   --color-guess: #3b82f6;
   --color-danger: #ef4444;
   --color-gold: #fbbf24;
+  --color-grape: #a78bfa;
+  --color-punch: #f472b6;
+  --color-lime: #a3e635;
 }
 
 @layer base {
@@ -122,6 +125,59 @@
   .animate-pop-in,
   .animate-pulse-urgent,
   .animate-rise {
+    animation: none;
+  }
+}
+
+/* ---- playful chrome ----------------------------------------------------- */
+
+/* Soft colour wash behind the lobby and result screens. Fixed so it does not
+   scroll, and pointer-events-none so it never eats a click. */
+.vibe-bg::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 12% -10%, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent 60%),
+    radial-gradient(50rem 34rem at 96% 4%, color-mix(in srgb, var(--color-punch) 18%, transparent), transparent 62%),
+    radial-gradient(46rem 34rem at 50% 108%, color-mix(in srgb, var(--color-grape) 20%, transparent), transparent 62%);
+}
+
+.text-gradient {
+  background: linear-gradient(
+    100deg,
+    var(--color-accent) 0%,
+    var(--color-grape) 45%,
+    var(--color-punch) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Slow drift on the join card so the lobby has some life on a projector. */
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+.animate-float {
+  animation: float-soft 6s ease-in-out infinite;
+}
+
+@keyframes sheen {
+  from { background-position: 0% 50%; }
+  to   { background-position: 200% 50%; }
+}
+.animate-sheen {
+  background-size: 200% auto;
+  animation: sheen 6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-sheen {
     animation: none;
   }
 }

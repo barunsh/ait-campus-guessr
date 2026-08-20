@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   Users, Play, SkipForward, RotateCcw, Wifi, WifiOff, Copy, Check,
-  TriangleAlert,
+  TriangleAlert, Sparkles,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/Avatar'
@@ -11,6 +11,7 @@ import { useGameSocket } from '@/net/useGameSocket'
 import { isLoopback, joinUrl } from '@/net/serverUrl'
 import { JoinQR } from '@/components/JoinQR'
 import { DIFFICULTIES, ROUND_CHOICES } from '@/lib/game'
+import { Quote } from '@/components/Quote'
 import { cn } from '@/lib/utils'
 
 export function HostScreen({ hostKey }) {
@@ -89,12 +90,16 @@ function HostLobby({ state, emit }) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 p-6 sm:p-10">
+    <div className="vibe-bg mx-auto max-w-5xl space-y-8 p-6 sm:p-10">
       <header className="text-center">
-        <h1 className="text-4xl font-black tracking-tight sm:text-6xl">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.25em] text-muted backdrop-blur">
+          <Sparkles className="size-3.5 text-gold" />
+          Host console
+        </span>
+        <h1 className="text-gradient animate-sheen mt-4 text-5xl font-black tracking-tight sm:text-7xl">
           AIT Campus Guessr
         </h1>
-        <p className="mt-3 text-muted">Host console</p>
+        <Quote className="mx-auto mt-4 max-w-md text-sm italic text-muted" />
       </header>
 
       {loopbackWarning && (
@@ -121,16 +126,16 @@ function HostLobby({ state, emit }) {
         </div>
       )}
 
-      <div className="flex flex-col items-center gap-6 rounded-3xl border border-accent/30 bg-accent/10 p-6 sm:flex-row sm:gap-8 sm:p-8">
+      <div className="relative flex flex-col items-center gap-6 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-accent/20 via-grape/10 to-punch/20 p-6 shadow-2xl shadow-black/40 sm:flex-row sm:gap-8 sm:p-8">
         <JoinQR
           url={url}
-          className="w-44 shrink-0 overflow-hidden rounded-2xl bg-white p-2 sm:w-56"
+          className="animate-float w-44 shrink-0 overflow-hidden rounded-2xl bg-white p-2 shadow-xl shadow-black/40 sm:w-56"
         />
         <div className="min-w-0 flex-1 text-center sm:text-left">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
             Scan to join
           </p>
-          <p className="mt-2 break-all text-2xl font-black text-accent sm:text-4xl">
+          <p className="mt-2 break-all text-2xl font-black text-ink sm:text-4xl">
             {url}
           </p>
           <p className="mt-3 text-sm text-muted">
@@ -170,7 +175,7 @@ function HostLobby({ state, emit }) {
                   }
                   onClick={() => emit('host:configure', { rounds: n })}
                 >
-                  {n === state.maxRounds ? `All ${n}` : n}
+                  {n === state.maxRounds ? `Play all ${n}` : n}
                 </ChoiceButton>
               )
             })}
@@ -183,13 +188,19 @@ function HostLobby({ state, emit }) {
         <Setting label="Difficulty">
           <div className="flex flex-wrap gap-2">
             {DIFFICULTIES.map((d) => (
-              <ChoiceButton
+              <button
                 key={d.id}
-                active={state.difficulty === d.id}
+                type="button"
                 onClick={() => emit('host:configure', { difficulty: d.id })}
+                className={cn(
+                  'min-h-12 rounded-xl border px-4 text-base font-bold transition-all',
+                  state.difficulty === d.id
+                    ? DIFFICULTY_STYLE[d.id]
+                    : 'border-line bg-surface-2 text-ink hover:border-muted',
+                )}
               >
                 {d.label}
-              </ChoiceButton>
+              </button>
             ))}
           </div>
           <p className="mt-3 text-sm text-muted">
@@ -234,6 +245,12 @@ function HostLobby({ state, emit }) {
       </Button>
     </div>
   )
+}
+
+const DIFFICULTY_STYLE = {
+  easy: 'border-lime bg-lime/15 text-lime',
+  mixed: 'border-accent bg-accent/15 text-accent',
+  hard: 'border-punch bg-punch/15 text-punch',
 }
 
 /** Reads the key back out of the address bar to build the matching LAN link. */
@@ -388,14 +405,15 @@ function HostFinal({ state, emit }) {
   const winner = state.leaderboard[0]
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 p-6 sm:p-10">
+    <div className="vibe-bg mx-auto max-w-3xl space-y-8 p-6 sm:p-10">
       <header className="text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">
           Final results
         </p>
-        <h1 className="mt-2 text-4xl font-black sm:text-5xl">
+        <h1 className="text-gradient mt-2 text-5xl font-black sm:text-6xl">
           {winner ? `${winner.nick} wins!` : 'Game over'}
         </h1>
+        <Quote className="mx-auto mt-3 max-w-sm text-sm italic text-muted" />
       </header>
 
       <Podium rows={state.leaderboard} />

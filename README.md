@@ -39,8 +39,8 @@ Requires Node 20+ (developed on Node 24).
 
 ## How a game runs
 
-1. **Lobby** — the host picks the number of rounds (3, 5, 7 or all 16) and a
-   difficulty. Players join with a nickname and appear as coloured tiles. The
+1. **Lobby** — the host picks the number of rounds (3, 5, 7, or Play all 16 —
+   the default) and a difficulty. Players join with a nickname and appear as coloured tiles. The
    host starts when everyone is in.
 2. **Round** — the host screen shows the photograph and a locked-in counter.
    Players see only a map and a Guess button. **There is no time limit:** the
@@ -128,6 +128,7 @@ maximum. `DECAY_METRES` in [`src/lib/game.js`](src/lib/game.js) is one line;
 | Scoring curve | [`src/lib/game.js`](src/lib/game.js) |
 | Map centre, zoom, campus bounds | [`src/lib/map.js`](src/lib/map.js) |
 | Colours and animations | [`src/index.css`](src/index.css) |
+| Lobby / waiting-screen quotes | [`src/lib/quotes.js`](src/lib/quotes.js) |
 | Game rules, payloads | [`server/room.mjs`](server/room.mjs) |
 
 ## Anti-cheat

@@ -39,7 +39,8 @@ const app = express()
 const http = createServer(app)
 const io = new Server(http, { cors: { origin: corsOrigin, credentials: true } })
 
-const room = new Room({ rounds: 5, onRoundEnd: () => broadcast() })
+// Defaults to the full set; the host can shorten it in the lobby.
+const room = new Room({ rounds: 16, onRoundEnd: () => broadcast() })
 
 const hosts = new Set()
 

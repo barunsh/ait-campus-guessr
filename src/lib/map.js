@@ -22,6 +22,10 @@ export const MAP_OPTIONS = {
   maxBoundsViscosity: 1.0,
 }
 
+// OSM standard tiles exist up to z19; z20 returns 400. Past this Leaflet
+// upscales z19 tiles instead of requesting ones that do not exist.
+export const OSM_MAX_NATIVE_ZOOM = 19
+
 export const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

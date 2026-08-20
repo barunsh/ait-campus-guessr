@@ -7,6 +7,7 @@ import { Leaderboard } from '@/components/Leaderboard'
 import { ScoreCounter } from '@/components/ScoreCounter'
 import { useGameSocket } from '@/net/useGameSocket'
 import { formatDistance, MAX_ROUND_SCORE } from '@/lib/game'
+import { Quote } from '@/components/Quote'
 import { cn } from '@/lib/utils'
 
 export function PlayerScreen() {
@@ -42,7 +43,7 @@ export function PlayerScreen() {
 
 function Center({ children }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center p-6 text-center">
+    <div className="vibe-bg flex min-h-dvh items-center justify-center p-6 text-center">
       <div className="w-full max-w-sm">{children}</div>
     </div>
   )
@@ -81,7 +82,7 @@ function JoinScreen({ emit, error, setError }) {
           <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-accent/15 text-accent">
             <MapPin className="size-8" />
           </div>
-          <h1 className="mt-4 text-3xl font-black tracking-tight">
+          <h1 className="text-gradient mt-4 text-4xl font-black tracking-tight">
             AIT Campus Guessr
           </h1>
           <p className="mt-2 text-sm text-muted">
@@ -120,6 +121,8 @@ function JoinScreen({ emit, error, setError }) {
         >
           {busy ? 'Joining…' : 'Join game'}
         </Button>
+
+        <Quote className="pt-1 text-xs italic text-muted" />
       </form>
     </Center>
   )
@@ -129,8 +132,8 @@ function PlayerLobby({ state }) {
   return (
     <Center>
       <div className="animate-fade-up">
-        <Avatar nick={state.nick} size={72} />
-        <h1 className="mt-4 text-3xl font-black">You're in!</h1>
+        <Avatar nick={state.nick} size={80} />
+        <h1 className="text-gradient mt-4 text-4xl font-black">You're in!</h1>
         <p className="mt-2 text-muted">
           {state.nick} · waiting for the host to start
         </p>
@@ -139,6 +142,7 @@ function PlayerLobby({ state }) {
           {state.playerCount} player{state.playerCount === 1 ? '' : 's'} in the
           room
         </div>
+        <Quote className="mx-auto mt-8 max-w-xs text-sm italic text-muted" />
       </div>
     </Center>
   )
@@ -181,6 +185,7 @@ function PlayerRound({ state, emit }) {
               <p className="mt-1 text-sm text-muted">
                 Waiting for the other players…
               </p>
+              <Quote className="mx-auto mt-6 max-w-[16rem] text-xs italic text-muted" />
             </div>
           </div>
         )}
@@ -261,7 +266,7 @@ function PlayerFinal({ state }) {
   const me = state.leaderboard.find((r) => r.nick === state.nick)
 
   return (
-    <div className="mx-auto max-w-md space-y-6 p-5">
+    <div className="vibe-bg mx-auto max-w-md space-y-6 p-5">
       <header className="animate-pop-in pt-4 text-center">
         <div
           className={cn(
@@ -271,7 +276,7 @@ function PlayerFinal({ state }) {
         >
           <Trophy className="size-10" />
         </div>
-        <p className="mt-4 text-5xl font-black">#{state.rank}</p>
+        <p className="text-gradient mt-4 text-6xl font-black">#{state.rank}</p>
         <p className="mt-1 text-muted">
           {state.rank === 1 ? 'You won!' : `of ${state.boardSize} players`}
         </p>

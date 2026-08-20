@@ -8,7 +8,13 @@ import {
   useMapEvents,
 } from 'react-leaflet'
 import L from 'leaflet'
-import { CAMPUS_BOUNDS, MAP_OPTIONS, TILE_ATTRIBUTION, TILE_URL } from '@/lib/map'
+import {
+  CAMPUS_BOUNDS,
+  MAP_OPTIONS,
+  OSM_MAX_NATIVE_ZOOM,
+  TILE_ATTRIBUTION,
+  TILE_URL,
+} from '@/lib/map'
 import { nickColor } from '@/lib/colors'
 
 // divIcons avoid the classic bundler-breaks-Leaflet's-default-marker-PNG issue.
@@ -122,7 +128,18 @@ export function CampusMap({
       attributionControl
       style={{ height: '100%', width: '100%' }}
     >
-      <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
+      {/* maxZoom MUST be passed here as well as on the map. Leaflet's TileLayer
+          defaults to maxZoom 18 regardless of the map's setting, and a GridLayer
+          whose zoom is outside its own range drops every tile — so zooming to
+          19 turned the whole map black. maxNativeZoom keeps it upscaling the
+          last real tiles rather than requesting ones OSM will not serve. */}
+      <TileLayer
+        url={TILE_URL}
+        attribution={TILE_ATTRIBUTION}
+        maxZoom={MAP_OPTIONS.maxZoom}
+        maxNativeZoom={OSM_MAX_NATIVE_ZOOM}
+        minZoom={MAP_OPTIONS.minZoom}
+      />
 
       {interactive && onPick && <ClickToGuess onPick={onPick} />}
       <ResizeOnChange dep={resizeKey} />
