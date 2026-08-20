@@ -10,9 +10,8 @@ import { CampusMap } from '@/components/CampusMap'
 import { useGameSocket } from '@/net/useGameSocket'
 import { isLoopback, joinUrl } from '@/net/serverUrl'
 import { JoinQR } from '@/components/JoinQR'
+import { DIFFICULTIES, ROUND_CHOICES } from '@/lib/game'
 import { cn } from '@/lib/utils'
-
-const ROUND_CHOICES = [3, 5, 10]
 
 export function HostScreen({ hostKey }) {
   const { state, status, denied, emit } = useGameSocket({ hostKey })
@@ -156,27 +155,49 @@ function HostLobby({ state, emit }) {
         </div>
       </div>
 
-      <Setting label="Rounds">
-        <div className="flex flex-wrap gap-2">
-          {ROUND_CHOICES.map((n) => {
-            const tooMany = n > state.maxRounds
-            return (
-              <ChoiceButton
-                key={n}
-                active={state.rounds === n}
-                disabled={tooMany}
-                title={tooMany ? `Only ${state.maxRounds} locations` : undefined}
-                onClick={() => emit('host:configure', { rounds: n })}
-              >
-                {n}
-              </ChoiceButton>
-            )
-          })}
-          <p className="ml-1 self-center text-sm text-muted">
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Setting label="Rounds">
+          <div className="flex flex-wrap gap-2">
+            {ROUND_CHOICES.map((n) => {
+              const tooMany = n > state.maxRounds
+              return (
+                <ChoiceButton
+                  key={n}
+                  active={state.rounds === n}
+                  disabled={tooMany}
+                  title={
+                    tooMany ? `Only ${state.maxRounds} locations` : undefined
+                  }
+                  onClick={() => emit('host:configure', { rounds: n })}
+                >
+                  {n === state.maxRounds ? `All ${n}` : n}
+                </ChoiceButton>
+              )
+            })}
+          </div>
+          <p className="mt-3 text-sm text-muted">
             No time limit — you end each round.
           </p>
-        </div>
-      </Setting>
+        </Setting>
+
+        <Setting label="Difficulty">
+          <div className="flex flex-wrap gap-2">
+            {DIFFICULTIES.map((d) => (
+              <ChoiceButton
+                key={d.id}
+                active={state.difficulty === d.id}
+                onClick={() => emit('host:configure', { difficulty: d.id })}
+              >
+                {d.label}
+              </ChoiceButton>
+            ))}
+          </div>
+          <p className="mt-3 text-sm text-muted">
+            {DIFFICULTIES.find((d) => d.id === state.difficulty)?.blurb}
+            {state.rounds === state.maxRounds && ' — all 16 either way, just reordered'}
+          </p>
+        </Setting>
+      </div>
 
       <div>
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted">

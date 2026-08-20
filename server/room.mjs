@@ -1,5 +1,5 @@
 import { LOCATIONS } from '../src/data/locations.js'
-import { haversineMetres, scoreFor, shuffle } from '../src/lib/game.js'
+import { buildDeck, haversineMetres, scoreFor } from '../src/lib/game.js'
 
 export const PHASE = {
   LOBBY: 'lobby',
@@ -18,8 +18,9 @@ export const PHASE = {
  * panorama, and only the reveal payload carries the truth.
  */
 export class Room {
-  constructor({ rounds, onRoundEnd }) {
+  constructor({ rounds, difficulty = 'mixed', onRoundEnd }) {
     this.phase = PHASE.LOBBY
+    this.difficulty = difficulty
     this.players = new Map()
     this.deck = []
     this.index = -1
@@ -31,10 +32,13 @@ export class Room {
     return LOCATIONS.length
   }
 
-  configure({ rounds }) {
+  configure({ rounds, difficulty }) {
     if (this.phase !== PHASE.LOBBY) return
     if (Number.isFinite(rounds)) {
       this.rounds = Math.max(1, Math.min(Math.trunc(rounds), this.maxRounds))
+    }
+    if (typeof difficulty === 'string') {
+      this.difficulty = difficulty
     }
   }
 
@@ -85,7 +89,7 @@ export class Room {
   start() {
     if (this.phase !== PHASE.LOBBY) return false
     if (this.players.size === 0) return false
-    this.deck = shuffle(LOCATIONS).slice(0, this.rounds)
+    this.deck = buildDeck(LOCATIONS, this.rounds, this.difficulty)
     this.index = -1
     for (const p of this.players.values()) {
       p.total = 0
@@ -205,6 +209,7 @@ export class Room {
     return {
       phase: this.phase,
       rounds: this.rounds,
+      difficulty: this.difficulty,
       maxRounds: this.maxRounds,
       roundNumber: this.index + 1,
       totalRounds: this.deck.length || this.rounds,

@@ -11,6 +11,12 @@
 // coordinate is repointed to the landmark itself so a player aiming at the
 // obvious target scores well. Those entries are marked below.
 //
+// `difficulty` is how recognisable the spot is, not how far away it is:
+// 'easy' is a named landmark anyone would know, 'hard' is an anonymous corner
+// that could be most of the campus. The host picks a difficulty and the deck is
+// drawn from that tier first, falling back through the others, so every round
+// count stays playable no matter which tier is chosen.
+//
 // `imageUrl` is what the host screen shows. A location may instead carry an
 // `embedUrl` (a keyless Google Street View iframe) and the host will fall back
 // to that — see git history for the Street View seed set. Players receive
@@ -20,6 +26,7 @@ export const LOCATIONS = [
     id: 1,
     name: 'Shopfront with planters',
     imageUrl: '/locations/IMG_1703.jpg',
+    difficulty: 'hard',
     lat: 14.078314,
     lng: 100.614813,
   },
@@ -27,6 +34,7 @@ export const LOCATIONS = [
     id: 2,
     name: 'AIT letters by the lake',
     imageUrl: '/locations/IMG_1705.jpg',
+    difficulty: 'easy',
     lat: 14.079845,
     lng: 100.614237,
   },
@@ -34,6 +42,7 @@ export const LOCATIONS = [
     id: 3,
     name: 'Service yard behind the block',
     imageUrl: '/locations/IMG_1710.jpg',
+    difficulty: 'hard',
     lat: 14.080308,
     lng: 100.612878,
   },
@@ -41,6 +50,7 @@ export const LOCATIONS = [
     id: 4,
     name: 'Lotus pond walkway',
     imageUrl: '/locations/IMG_1712.jpg',
+    difficulty: 'medium',
     lat: 14.079344,
     lng: 100.611947,
   },
@@ -48,6 +58,7 @@ export const LOCATIONS = [
     id: 5,
     name: 'Arched courtyard building',
     imageUrl: '/locations/IMG_1716.jpg',
+    difficulty: 'medium',
     lat: 14.079192,
     lng: 100.61148,
   },
@@ -55,6 +66,7 @@ export const LOCATIONS = [
     id: 6,
     name: 'Bicycle parking by the store',
     imageUrl: '/locations/IMG_1717.jpg',
+    difficulty: 'medium',
     lat: 14.07915,
     lng: 100.611647,
   },
@@ -63,6 +75,7 @@ export const LOCATIONS = [
     name: '7-Eleven',
     // repointed to the landmark, not the camera position
     imageUrl: '/locations/IMG_1719.jpg',
+    difficulty: 'easy',
     lat: 14.078435,
     lng: 100.608392,
   },
@@ -70,6 +83,7 @@ export const LOCATIONS = [
     id: 8,
     name: 'School of Management',
     imageUrl: '/locations/IMG_1720.jpg',
+    difficulty: 'easy',
     lat: 14.079739,
     lng: 100.60862,
   },
@@ -77,6 +91,7 @@ export const LOCATIONS = [
     id: 9,
     name: 'Unfinished concrete building',
     imageUrl: '/locations/IMG_1721.jpg',
+    difficulty: 'hard',
     lat: 14.080353,
     lng: 100.607855,
   },
@@ -84,6 +99,7 @@ export const LOCATIONS = [
     id: 10,
     name: 'Wooden shelter in the long grass',
     imageUrl: '/locations/IMG_1727.jpg',
+    difficulty: 'hard',
     lat: 14.081867,
     lng: 100.607995,
   },
@@ -91,6 +107,7 @@ export const LOCATIONS = [
     id: 11,
     name: 'Concrete canopy',
     imageUrl: '/locations/IMG_1731.jpg',
+    difficulty: 'medium',
     lat: 14.081503,
     lng: 100.611825,
   },
@@ -98,6 +115,7 @@ export const LOCATIONS = [
     id: 12,
     name: 'Road under the power pylons',
     imageUrl: '/locations/IMG_1737.jpg',
+    difficulty: 'medium',
     lat: 14.080442,
     lng: 100.610633,
   },
@@ -105,6 +123,7 @@ export const LOCATIONS = [
     id: 13,
     name: 'Gate 2',
     imageUrl: '/locations/IMG_1740.jpg',
+    difficulty: 'easy',
     lat: 14.076536,
     lng: 100.60717,
   },
@@ -112,6 +131,7 @@ export const LOCATIONS = [
     id: 14,
     name: 'Benches by the open field',
     imageUrl: '/locations/IMG_1744.jpg',
+    difficulty: 'hard',
     lat: 14.079153,
     lng: 100.605095,
   },
@@ -120,6 +140,7 @@ export const LOCATIONS = [
     name: 'AIT International School',
     // repointed to the landmark, not the camera position
     imageUrl: '/locations/IMG_1746.jpg',
+    difficulty: 'easy',
     lat: 14.076563,
     lng: 100.605476,
   },
@@ -127,6 +148,7 @@ export const LOCATIONS = [
     id: 16,
     name: 'UFM',
     imageUrl: '/locations/UFM.jpg',
+    difficulty: 'easy',
     lat: 14.0783,
     lng: 100.614547,
   },

@@ -39,8 +39,9 @@ Requires Node 20+ (developed on Node 24).
 
 ## How a game runs
 
-1. **Lobby** — the host picks the number of rounds. Players join with a
-   nickname and appear as coloured tiles. The host starts when everyone is in.
+1. **Lobby** — the host picks the number of rounds (3, 5, 7 or all 16) and a
+   difficulty. Players join with a nickname and appear as coloured tiles. The
+   host starts when everyone is in.
 2. **Round** — the host screen shows the photograph and a locked-in counter.
    Players see only a map and a Guess button. **There is no time limit:** the
    round ends when every connected player has locked in, or when the host
@@ -94,6 +95,23 @@ paste a `pb=` URL into `embedUrl` by hand. Both render.
 
 Round counts above the number of loaded locations are disabled, since locations
 never repeat within a game.
+
+## Difficulty
+
+Each location carries a `difficulty` of `easy`, `medium` or `hard`. It measures
+how *recognisable* the spot is, not how far away it is — `easy` is a named
+landmark anyone would know (the 7-Eleven, the AIT letters, Gate 2), `hard` is an
+anonymous corner that could be most of the campus.
+
+The host picks Easy, Mixed or Hard. The deck is drawn from the chosen tier
+first and falls through the others if it runs out, so every round count stays
+playable: Easy with 7 rounds gives the 6 easy spots plus one medium rather than
+greying the option out, and 16 rounds always means all 16 photos, just ordered
+easiest-first or hardest-first. Mixed is a straight shuffle.
+
+Scoring does not change with difficulty, so scores stay comparable between
+games. Retag a spot by editing its `difficulty` in
+[`src/data/locations.js`](src/data/locations.js).
 
 ## Scoring
 

@@ -1,5 +1,34 @@
 export const MAX_ROUND_SCORE = 5000
 
+export const ROUND_CHOICES = [3, 5, 7, 16]
+
+export const DIFFICULTIES = [
+  { id: 'easy', label: 'Easy', blurb: 'Landmarks anyone would know' },
+  { id: 'mixed', label: 'Mixed', blurb: 'A bit of everything' },
+  { id: 'hard', label: 'Hard', blurb: 'Anonymous corners of campus' },
+]
+
+// Tier preference order for each difficulty. The deck is filled from the first
+// tier, then the next, so asking for more rounds than a tier holds still works
+// instead of greying the option out — 16 rounds always means all 16 photos,
+// just ordered easiest-first or hardest-first.
+const TIER_ORDER = {
+  easy: ['easy', 'medium', 'hard'],
+  hard: ['hard', 'medium', 'easy'],
+}
+
+export function buildDeck(locations, rounds, difficulty) {
+  if (difficulty === 'mixed' || !TIER_ORDER[difficulty]) {
+    return shuffle(locations).slice(0, rounds)
+  }
+  const ordered = TIER_ORDER[difficulty].flatMap((tier) =>
+    shuffle(locations.filter((l) => l.difficulty === tier)),
+  )
+  // Anything untagged still gets a chance rather than being silently dropped.
+  const rest = shuffle(locations.filter((l) => !ordered.includes(l)))
+  return [...ordered, ...rest].slice(0, rounds)
+}
+
 // Distance-decay scoring. Lower DECAY_METRES = harsher falloff.
 // At 120 a 300 m miss scores ~410; raise toward 200-250 for a gentler curve.
 export const DECAY_METRES = 120

@@ -60,7 +60,10 @@ io.on('connection', (socket) => {
     socket.emit('state:host', { ...room.hostState(), joinBase: publicBase() })
 
     socket.on('host:configure', (cfg = {}) => {
-      room.configure({ rounds: Number(cfg.rounds) })
+      room.configure({
+        rounds: Number(cfg.rounds),
+        difficulty: cfg.difficulty,
+      })
       broadcast()
     })
 
