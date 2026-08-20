@@ -103,3 +103,52 @@ export function Podium({ rows }) {
     </div>
   )
 }
+
+/**
+ * Compact standings for the host's round screen, so players can find
+ * themselves on the projector while they are still looking at the photo.
+ * Shows the running total only — nothing about the live round.
+ */
+export function MiniLeaderboard({ rows, max = 6, className }) {
+  if (!rows?.length) return null
+  const top = rows.slice(0, max)
+  const others = rows.length - top.length
+
+  return (
+    <div
+      className={cn(
+        'w-52 rounded-2xl border border-white/10 bg-bg/75 p-2.5 backdrop-blur-md',
+        className,
+      )}
+    >
+      <p className="mb-1.5 px-1 text-[10px] font-bold uppercase tracking-[0.2em] text-muted">
+        Standings
+      </p>
+      <ol className="space-y-1">
+        {top.map((row) => (
+          <li
+            key={row.id}
+            className={cn(
+              'flex items-center gap-2 rounded-lg px-1.5 py-1',
+              !row.connected && 'opacity-45',
+            )}
+          >
+            <span className="w-4 shrink-0 text-center text-xs font-black tabular-nums text-muted">
+              {MEDAL[row.rank - 1] ?? row.rank}
+            </span>
+            <Avatar nick={row.nick} size={22} />
+            <span className="min-w-0 flex-1 truncate text-sm font-bold">
+              {row.nick}
+            </span>
+            <span className="shrink-0 text-sm font-black tabular-nums text-accent">
+              {row.total.toLocaleString()}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {others > 0 && (
+        <p className="mt-1 px-1 text-[10px] text-muted">+{others} more</p>
+      )}
+    </div>
+  )
+}

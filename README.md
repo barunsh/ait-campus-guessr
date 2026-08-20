@@ -51,6 +51,30 @@ Requires Node 20+ (developed on Node 24).
    their own distance, points and rank.
 4. **Final** — podium plus full standings on both screens.
 
+### Staying connected
+
+A room of phones on campus wifi will drop sockets: screens lock, browsers get
+backgrounded, people walk between access points. Six independent measures, so
+no single failure shows up as "it disconnected me":
+
+1. **Screen wake lock** on the player page while they are in a game, so the
+   phone does not lock in the first place. This removes the cause rather than
+   recovering from it.
+2. **Connection state recovery** — Socket.IO restores the *same socket id*
+   after a drop of up to three minutes. Since player identity is the socket id,
+   the round simply continues.
+3. **Generous ping timeout** (120s) so a briefly backgrounded browser is not
+   hung up on.
+4. **Reconnect nudges** on `visibilitychange`, `online`, `pageshow` and
+   `focus`, so waking the phone retries immediately instead of waiting out a
+   backoff.
+5. **Infinite, fast retries** — 500ms to 3s, never gives up.
+6. **Nickname re-claim** as the last line: if recovery expired, the phone
+   re-sends its stored nickname and gets its seat and score back.
+
+The host screen also pings `/healthz` every four minutes, so a free Render
+instance cannot fall asleep while a lobby sits open waiting for students.
+
 A player whose phone drops reclaims their seat and their score automatically:
 the nickname is kept in `localStorage` and re-sent on every reconnect. This
 matters because a locked screen, a backgrounded browser or a WiFi-to-data

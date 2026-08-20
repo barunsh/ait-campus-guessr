@@ -1,14 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Users, Play, SkipForward, RotateCcw, Wifi, WifiOff, Copy, Check,
   TriangleAlert, Sparkles, UserX,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/Avatar'
-import { Leaderboard, Podium } from '@/components/Leaderboard'
+import { Leaderboard, MiniLeaderboard, Podium } from '@/components/Leaderboard'
 import { CampusMap } from '@/components/CampusMap'
 import { useGameSocket } from '@/net/useGameSocket'
-import { isLoopback, joinUrl } from '@/net/serverUrl'
+import { isLoopback, joinUrl, SERVER_URL } from '@/net/serverUrl'
 import { JoinQR } from '@/components/JoinQR'
 import { DIFFICULTIES, ROUND_CHOICES } from '@/lib/game'
 import { Quote } from '@/components/Quote'
@@ -16,6 +16,20 @@ import { cn } from '@/lib/utils'
 
 export function HostScreen({ hostKey }) {
   const { state, status, denied, emit } = useGameSocket({ hostKey })
+
+  // FAILSAFE 6 — poke the health endpoint every few minutes from the host
+  // screen. A free Render instance sleeps after ~15 minutes idle, and the wake
+  // costs the better part of a minute; a lobby sitting open while students
+  // filter in is exactly the idle window that triggers it.
+  useEffect(() => {
+    const base = SERVER_URL ?? ''
+    const ping = () => {
+      fetch(`${base}/healthz`, { cache: 'no-store' }).catch(() => {})
+    }
+    ping()
+    const id = setInterval(ping, 4 * 60 * 1000)
+    return () => clearInterval(id)
+  }, [])
 
   if (denied) {
     return (
@@ -356,6 +370,12 @@ function HostRound({ state, emit }) {
     <div className="absolute inset-0 flex flex-col">
       <div className="relative min-h-0 flex-1">
         <Media media={state.media} />
+
+        {/* Standings over the photo so players can track themselves without
+            waiting for the reveal. Carries no information about this round. */}
+        <div className="pointer-events-none absolute right-3 top-3 z-20 sm:right-5 sm:top-5">
+          <MiniLeaderboard rows={state.leaderboard} />
+        </div>
       </div>
 
       <div className="shrink-0 border-t border-line bg-surface p-4 sm:p-5">

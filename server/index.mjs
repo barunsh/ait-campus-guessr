@@ -37,7 +37,26 @@ function publicBase() {
 
 const app = express()
 const http = createServer(app)
-const io = new Server(http, { cors: { origin: corsOrigin, credentials: true } })
+const io = new Server(http, {
+  cors: { origin: corsOrigin, credentials: true },
+
+  // FAILSAFE 1 — restore the same socket id after a brief drop.
+  // Player identity IS the socket id, so recovery means a phone that dips
+  // through a tunnel or locks its screen comes back as the same player with no
+  // client-side work at all.
+  connectionStateRecovery: {
+    maxDisconnectionDuration: 3 * 60 * 1000,
+    skipMiddlewares: false,
+  },
+
+  // FAILSAFE 2 — do not hang up on a phone that goes quiet for a moment.
+  // A backgrounded mobile browser stops answering pings; the defaults drop it
+  // after ~45s. This tolerates a couple of minutes instead. The cost is that a
+  // genuinely-gone player lingers in the count, which the host can clear with
+  // End round.
+  pingInterval: 20000,
+  pingTimeout: 120000,
+})
 
 // Defaults to the full set; the host can shorten it in the lobby.
 const room = new Room({ rounds: 16, onRoundEnd: () => broadcast() })
@@ -128,6 +147,14 @@ io.on('connection', (socket) => {
 
   // Anything without the key is a player and gets the redacted view only.
   if (socket.handshake.auth?.hostKey) socket.emit('host:denied')
+
+  // Recovered session: same id, so the player is already in the room — just
+  // mark them live again rather than making them re-join.
+  if (socket.recovered && room.players.has(socket.id)) {
+    room.players.get(socket.id).connected = true
+    broadcast()
+  }
+
   socket.emit('state:player', room.playerState(socket.id))
 
   socket.on('player:join', (nickname, ack) => {

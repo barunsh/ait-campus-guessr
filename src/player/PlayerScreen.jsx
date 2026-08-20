@@ -6,6 +6,7 @@ import { CampusMap } from '@/components/CampusMap'
 import { Leaderboard } from '@/components/Leaderboard'
 import { ScoreCounter } from '@/components/ScoreCounter'
 import { useGameSocket } from '@/net/useGameSocket'
+import { useKeepAwake } from '@/net/useKeepAwake'
 import { formatDistance, MAX_ROUND_SCORE } from '@/lib/game'
 import { Quote } from '@/components/Quote'
 import { cn } from '@/lib/utils'
@@ -58,6 +59,10 @@ export function PlayerScreen() {
     onConnect: reclaimSeat,
     onKicked: handleKicked,
   })
+
+  // Keep the screen on once they are in a game — a locked screen is what
+  // disconnects most phones in the first place.
+  useKeepAwake(Boolean(state?.joined))
 
   if (!state) {
     return (

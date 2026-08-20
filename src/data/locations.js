@@ -48,7 +48,7 @@ export const LOCATIONS = [
   },
   {
     id: 4,
-    name: 'Lotus pond walkway',
+    name: 'AIT Pond',
     imageUrl: '/locations/IMG_1712.jpg',
     difficulty: 'medium',
     lat: 14.079344,
@@ -56,7 +56,7 @@ export const LOCATIONS = [
   },
   {
     id: 5,
-    name: 'Arched courtyard building',
+    name: 'AIT Library',
     imageUrl: '/locations/IMG_1716.jpg',
     difficulty: 'medium',
     lat: 14.079192,
@@ -64,7 +64,7 @@ export const LOCATIONS = [
   },
   {
     id: 6,
-    name: 'Bicycle parking by the store',
+    name: 'AIT Square Bicycle Shop',
     imageUrl: '/locations/IMG_1717.jpg',
     difficulty: 'medium',
     lat: 14.07915,
@@ -82,10 +82,11 @@ export const LOCATIONS = [
   {
     id: 8,
     name: 'School of Management',
+    // repointed to the landmark, not the camera position
     imageUrl: '/locations/IMG_1720.jpg',
     difficulty: 'easy',
-    lat: 14.079739,
-    lng: 100.60862,
+    lat: 14.080547,
+    lng: 100.607982,
   },
   {
     id: 9,
@@ -105,7 +106,7 @@ export const LOCATIONS = [
   },
   {
     id: 11,
-    name: 'Concrete canopy',
+    name: 'Digital AgriLab',
     imageUrl: '/locations/IMG_1731.jpg',
     difficulty: 'medium',
     lat: 14.081503,
@@ -113,7 +114,7 @@ export const LOCATIONS = [
   },
   {
     id: 12,
-    name: 'Road under the power pylons',
+    name: 'Corner',
     imageUrl: '/locations/IMG_1737.jpg',
     difficulty: 'medium',
     lat: 14.080442,
@@ -146,7 +147,7 @@ export const LOCATIONS = [
   },
   {
     id: 16,
-    name: 'UFM',
+    name: 'UFM Bakery',
     imageUrl: '/locations/UFM.jpg',
     difficulty: 'easy',
     lat: 14.0783,
