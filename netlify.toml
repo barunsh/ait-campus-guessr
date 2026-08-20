@@ -1,0 +1,27 @@
+# Netlify hosts the CLIENT ONLY. The realtime server cannot run here — Netlify
+# has no long-lived process to hold websockets, the game state or the round
+# timer. Deploy server/ to Render (or Fly/Railway) and point this build at it.
+#
+# Required build environment variable in the Netlify UI:
+#   VITE_SERVER_URL = https://<your-server>.onrender.com
+#
+# Vite inlines that at build time, so changing it needs a redeploy.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Single-page app: every path serves index.html. The portals are chosen by
+# query string (/?host=... and /?solo=1), so no per-route rules are needed.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

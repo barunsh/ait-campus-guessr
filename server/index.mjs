@@ -1,0 +1,162 @@
+import { createServer } from 'node:http'
+import { existsSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+import path from 'node:path'
+import { networkInterfaces } from 'node:os'
+import express from 'express'
+import { Server } from 'socket.io'
+import { Room, PHASE } from './room.mjs'
+import { DEFAULT_ROUND_SECONDS } from '../src/lib/game.js'
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url))
+// Hosts inject PORT. Never hard-code it in production.
+const PORT = Number(process.env.PORT ?? 3001)
+
+// Split deploy (client on Netlify, server here) is cross-origin, so the
+// browser needs an explicit allow. Comma-separate multiple origins. Unset
+// falls back to reflecting the caller, which is fine for a single deploy where
+// the only caller is the page this server itself served.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean)
+
+const corsOrigin = ALLOWED_ORIGINS.length > 0 ? ALLOWED_ORIGINS : true
+
+// The host console lives behind an unguessable key rather than a public route.
+// Set HOST_KEY to keep it stable across restarts; otherwise a fresh one is
+// generated and printed below. It is never bundled into the client and never
+// sent to a player socket.
+const HOST_KEY = process.env.HOST_KEY ?? randomBytes(12).toString('base64url')
+
+const app = express()
+const http = createServer(app)
+const io = new Server(http, { cors: { origin: corsOrigin, credentials: true } })
+
+const room = new Room({
+  rounds: 5,
+  roundSeconds: DEFAULT_ROUND_SECONDS,
+  onRoundEnd: () => broadcast(),
+})
+
+const hosts = new Set()
+
+function broadcast() {
+  const host = room.hostState()
+  for (const id of hosts) io.to(id).emit('state:host', host)
+  for (const id of room.players.keys()) {
+    io.to(id).emit('state:player', room.playerState(id))
+  }
+}
+
+io.on('connection', (socket) => {
+  const isHost = socket.handshake.auth?.hostKey === HOST_KEY
+
+  if (isHost) {
+    hosts.add(socket.id)
+    socket.emit('host:ok')
+    socket.emit('state:host', room.hostState())
+
+    socket.on('host:configure', (cfg = {}) => {
+      room.configure({
+        rounds: Number(cfg.rounds),
+        roundSeconds: Number(cfg.roundSeconds),
+      })
+      broadcast()
+    })
+
+    socket.on('host:start', () => {
+      if (room.start()) broadcast()
+    })
+
+    socket.on('host:next', () => {
+      if (room.phase === PHASE.REVEAL) {
+        room.nextRound()
+        broadcast()
+      }
+    })
+
+    socket.on('host:skip', () => {
+      if (room.phase === PHASE.ROUND) room.endRound()
+    })
+
+    socket.on('host:reset', () => {
+      room.reset()
+      broadcast()
+    })
+
+    socket.on('disconnect', () => hosts.delete(socket.id))
+    return
+  }
+
+  // Anything without the key is a player and gets the redacted view only.
+  if (socket.handshake.auth?.hostKey) socket.emit('host:denied')
+  socket.emit('state:player', room.playerState(socket.id))
+
+  socket.on('player:join', (nickname, ack) => {
+    const res = room.addPlayer(socket.id, nickname)
+    ack?.(res)
+    if (res.ok) broadcast()
+  })
+
+  socket.on('player:guess', (payload = {}, ack) => {
+    const res = room.submitGuess(
+      socket.id,
+      Number(payload.lat),
+      Number(payload.lng),
+    )
+    ack?.(res)
+    // endRound already broadcasts through onRoundEnd.
+    if (res.ok && !res.endedRound) broadcast()
+  })
+
+  socket.on('disconnect', () => {
+    room.removePlayer(socket.id)
+    broadcast()
+  })
+})
+
+// Uptime pingers hit this to keep free-tier hosts from sleeping before an
+// event. Deliberately reveals nothing about the game in progress.
+app.get('/healthz', (_req, res) => res.json({ ok: true, uptime: process.uptime() }))
+
+// Serve the production build when it exists. In dev, Vite serves the UI and
+// proxies /socket.io here. In a split deploy the client is on Netlify and
+// these routes simply go unused.
+const dist = path.join(ROOT, '..', 'dist')
+app.use(express.static(dist))
+app.get(/.*/, (_req, res) => {
+  const index = path.join(dist, 'index.html')
+  if (!existsSync(index)) {
+    return res
+      .status(404)
+      .type('text/plain')
+      .send('No client build here. This server is running in API-only mode.')
+  }
+  res.sendFile(index)
+})
+
+function lanAddress() {
+  for (const list of Object.values(networkInterfaces())) {
+    for (const net of list ?? []) {
+      if (net.family === 'IPv4' && !net.internal) return net.address
+    }
+  }
+  return 'localhost'
+}
+
+http.listen(PORT, () => {
+  const base = process.env.PUBLIC_URL?.replace(/\/$/, '') ?? `http://${lanAddress()}:${PORT}`
+  console.log('\n  AIT Campus Guessr server\n')
+  console.log(`  Players join   ${base}/`)
+  console.log(`  Host console   ${base}/?host=${HOST_KEY}`)
+  if (ALLOWED_ORIGINS.length > 0) {
+    console.log(`\n  CORS allowed   ${ALLOWED_ORIGINS.join(', ')}`)
+  }
+  if (!process.env.HOST_KEY) {
+    console.log('\n  HOST_KEY was not set, so this key changes on every')
+    console.log('  restart. Set it in the environment before an event.')
+  }
+  console.log()
+})

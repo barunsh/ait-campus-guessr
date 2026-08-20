@@ -1,0 +1,377 @@
+import { useState } from 'react'
+import {
+  Users, Play, SkipForward, RotateCcw, Wifi, WifiOff, Copy, Check,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Avatar } from '@/components/Avatar'
+import { Leaderboard, Podium } from '@/components/Leaderboard'
+import { TimerBar } from '@/components/Timer'
+import { CampusMap } from '@/components/CampusMap'
+import { useCountdown, useGameSocket } from '@/net/useGameSocket'
+import { joinUrl } from '@/net/serverUrl'
+import { JoinQR } from '@/components/JoinQR'
+import { ROUND_SECONDS_CHOICES } from '@/lib/game'
+import { cn } from '@/lib/utils'
+
+const ROUND_CHOICES = [3, 5, 10]
+
+export function HostScreen({ hostKey }) {
+  const { state, status, denied, emit } = useGameSocket({ hostKey })
+
+  if (denied) {
+    return (
+      <Shell>
+        <p className="text-lg font-bold text-danger">That host link is wrong.</p>
+        <p className="mt-2 text-sm text-muted">
+          Check the link the server printed when it started.
+        </p>
+      </Shell>
+    )
+  }
+
+  if (!state) {
+    return (
+      <Shell>
+        <p className="animate-pulse text-muted">Connecting to the game server…</p>
+      </Shell>
+    )
+  }
+
+  return (
+    <div className="min-h-full">
+      <ConnectionPill status={status} />
+      {state.phase === 'lobby' && <HostLobby state={state} emit={emit} />}
+      {state.phase === 'round' && <HostRound state={state} emit={emit} />}
+      {state.phase === 'reveal' && <HostReveal state={state} emit={emit} />}
+      {state.phase === 'final' && <HostFinal state={state} emit={emit} />}
+    </div>
+  )
+}
+
+function Shell({ children }) {
+  return (
+    <div className="flex min-h-dvh items-center justify-center p-8 text-center">
+      <div>{children}</div>
+    </div>
+  )
+}
+
+function ConnectionPill({ status }) {
+  const online = status === 'online'
+  return (
+    <div
+      className={cn(
+        'fixed right-3 top-3 z-50 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold',
+        online ? 'bg-truth/15 text-truth' : 'bg-danger/15 text-danger',
+      )}
+    >
+      {online ? <Wifi className="size-3" /> : <WifiOff className="size-3" />}
+      {online ? 'live' : 'reconnecting'}
+    </div>
+  )
+}
+
+function HostLobby({ state, emit }) {
+  const [url] = useState(joinUrl)
+  const [copied, setCopied] = useState(false)
+
+  const players = state.leaderboard
+  const canStart = players.length > 0
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-8 p-6 sm:p-10">
+      <header className="text-center">
+        <h1 className="text-4xl font-black tracking-tight sm:text-6xl">
+          AIT Campus Guessr
+        </h1>
+        <p className="mt-3 text-muted">Host console</p>
+      </header>
+
+      <div className="flex flex-col items-center gap-6 rounded-3xl border border-accent/30 bg-accent/10 p-6 sm:flex-row sm:gap-8 sm:p-8">
+        <JoinQR
+          url={url}
+          className="w-44 shrink-0 overflow-hidden rounded-2xl bg-white p-2 sm:w-56"
+        />
+        <div className="min-w-0 flex-1 text-center sm:text-left">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+            Scan to join
+          </p>
+          <p className="mt-2 break-all text-2xl font-black text-accent sm:text-4xl">
+            {url}
+          </p>
+          <p className="mt-3 text-sm text-muted">
+            Point a phone camera at the code. Any browser, no app, no login.
+          </p>
+          <Button
+            variant="secondary"
+            className="mt-4"
+            onClick={copyLink}
+            aria-live="polite"
+          >
+            {copied ? (
+              <>
+                <Check className="size-4" /> Copied
+              </>
+            ) : (
+              <>
+                <Copy className="size-4" /> Copy join link
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Setting label="Rounds">
+          <div className="flex gap-2">
+            {ROUND_CHOICES.map((n) => {
+              const tooMany = n > state.maxRounds
+              return (
+                <ChoiceButton
+                  key={n}
+                  active={state.rounds === n}
+                  disabled={tooMany}
+                  title={tooMany ? `Only ${state.maxRounds} locations` : undefined}
+                  onClick={() => emit('host:configure', { rounds: n })}
+                >
+                  {n}
+                </ChoiceButton>
+              )
+            })}
+          </div>
+        </Setting>
+
+        <Setting label="Seconds per round">
+          <div className="flex flex-wrap gap-2">
+            {ROUND_SECONDS_CHOICES.map((s) => (
+              <ChoiceButton
+                key={s}
+                active={state.roundSeconds === s}
+                onClick={() => emit('host:configure', { roundSeconds: s })}
+              >
+                {s}
+              </ChoiceButton>
+            ))}
+          </div>
+        </Setting>
+      </div>
+
+      <div>
+        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted">
+          <Users className="size-4" />
+          {players.length} joined
+        </div>
+        {players.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-line py-10 text-center text-muted">
+            Waiting for players…
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {players.map((p) => (
+              <span
+                key={p.id}
+                className="flex animate-pop-in items-center gap-2 rounded-full border border-line bg-surface-2 py-1.5 pl-1.5 pr-4 font-bold"
+              >
+                <Avatar nick={p.nick} size={30} />
+                {p.nick}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <Button
+        size="lg"
+        className="w-full text-lg"
+        disabled={!canStart}
+        onClick={() => emit('host:start')}
+      >
+        <Play className="size-5" />
+        {canStart ? 'Start game' : 'Waiting for players'}
+      </Button>
+    </div>
+  )
+}
+
+function Setting({ label, children }) {
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-5">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+        {label}
+      </p>
+      {children}
+    </div>
+  )
+}
+
+function ChoiceButton({ active, children, ...props }) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        'min-h-12 min-w-12 rounded-xl border px-4 text-base font-bold transition-all',
+        'disabled:cursor-not-allowed disabled:opacity-30',
+        active
+          ? 'border-accent bg-accent/15 text-accent'
+          : 'border-line bg-surface-2 text-ink hover:border-muted',
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+/** The panorama or photo. This is the only surface that ever shows it. */
+function Media({ media }) {
+  if (!media) return null
+  if (media.imageUrl) {
+    return (
+      <img
+        src={media.imageUrl}
+        alt="Where on campus is this?"
+        className="h-full w-full object-cover"
+      />
+    )
+  }
+  return (
+    <div className="relative h-full w-full">
+      <iframe
+        title="Street view"
+        src={media.embedUrl}
+        className="h-full w-full border-0"
+        loading="eager"
+        referrerPolicy="no-referrer-when-downgrade"
+      />
+      {/* Same leak cover as the solo build: top-left carries the place name
+          and a "View on Google Maps" link, the bottom strip carries "Report a
+          problem" with the coordinates in it. */}
+      <div aria-hidden className="absolute left-0 top-0 h-20 w-[19rem] max-w-[85%] bg-bg" />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-9 bg-bg" />
+    </div>
+  )
+}
+
+function HostRound({ state, emit }) {
+  const { seconds } = useCountdown(state.endsAt)
+
+  return (
+    <div className="absolute inset-0 flex flex-col">
+      <div className="relative min-h-0 flex-1">
+        <Media media={state.media} />
+      </div>
+
+      <div className="shrink-0 border-t border-line bg-surface p-4 sm:p-5">
+        <div className="mx-auto flex max-w-6xl items-center gap-5">
+          <div className="shrink-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
+              Round
+            </p>
+            <p className="text-2xl font-black leading-none">
+              {state.roundNumber}
+              <span className="text-muted">/{state.totalRounds}</span>
+            </p>
+          </div>
+
+          <TimerBar
+            seconds={seconds}
+            total={state.roundSeconds}
+            className="min-w-0 flex-1"
+          />
+
+          <div className="shrink-0 text-right">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
+              Locked in
+            </p>
+            <p className="text-2xl font-black leading-none text-truth">
+              {state.answered}
+              <span className="text-muted">/{state.playerCount}</span>
+            </p>
+          </div>
+
+          <Button variant="secondary" onClick={() => emit('host:skip')}>
+            <SkipForward className="size-4" />
+            End round
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function HostReveal({ state, emit }) {
+  const isLast = state.roundNumber >= state.totalRounds
+
+  return (
+    <div className="absolute inset-0 flex flex-col lg:flex-row">
+      <div className="relative min-h-0 flex-1">
+        <CampusMap
+          truth={state.truth}
+          crowd={state.guesses}
+          interactive={false}
+          resizeKey={state.roundNumber}
+          className="h-full w-full"
+        />
+        {state.name && (
+          <div className="absolute left-1/2 top-4 z-30 -translate-x-1/2 rounded-full border border-white/10 bg-bg/90 px-5 py-2 text-center backdrop-blur">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
+              It was
+            </p>
+            <p className="text-lg font-black">{state.name}</p>
+          </div>
+        )}
+      </div>
+
+      <aside className="flex max-h-[45vh] w-full shrink-0 flex-col border-t border-line bg-surface p-5 lg:max-h-none lg:w-[26rem] lg:border-l lg:border-t-0">
+        <h2 className="mb-4 text-2xl font-black">Leaderboard</h2>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <Leaderboard rows={state.leaderboard} />
+        </div>
+        <Button size="lg" className="mt-4 w-full" onClick={() => emit('host:next')}>
+          {isLast ? 'Final results' : 'Next round'}
+        </Button>
+      </aside>
+    </div>
+  )
+}
+
+function HostFinal({ state, emit }) {
+  const winner = state.leaderboard[0]
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8 p-6 sm:p-10">
+      <header className="text-center">
+        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">
+          Final results
+        </p>
+        <h1 className="mt-2 text-4xl font-black sm:text-5xl">
+          {winner ? `${winner.nick} wins!` : 'Game over'}
+        </h1>
+      </header>
+
+      <Podium rows={state.leaderboard} />
+
+      <Leaderboard rows={state.leaderboard} showLastRound={false} />
+
+      <Button
+        size="lg"
+        variant="secondary"
+        className="w-full"
+        onClick={() => emit('host:reset')}
+      >
+        <RotateCcw className="size-4" />
+        Back to lobby
+      </Button>
+    </div>
+  )
+}

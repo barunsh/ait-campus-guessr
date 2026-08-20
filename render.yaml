@@ -1,0 +1,18 @@
+# Single-deploy topology: Render serves the built client AND the websocket
+# server from one domain. This is the simpler of the two setups.
+#
+# After the first deploy, set HOST_KEY to something long and random in the
+# Render dashboard, then hand the host link to whoever is operating.
+services:
+  - type: web
+    name: ait-campus-guessr
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: node server/index.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST_KEY
+        sync: false # set this yourself; do not commit it

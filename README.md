@@ -1,0 +1,234 @@
+# AIT Campus Guessr
+
+A Kahoot-style guessing game for the Asian Institute of Technology campus in
+Klong Luang, Pathum Thani. The host puts a panorama on the big screen; everyone
+else drops a pin on their phone. Closest guess scores most.
+
+Also ships the original solo game at `/?solo=1`.
+
+## Run
+
+```bash
+npm install
+npm start
+```
+
+`npm start` builds the client and starts the server. It prints two links:
+
+```
+Players join   http://192.168.1.50:3001/
+Host console   http://192.168.1.50:3001/?host=<key>
+```
+
+Put the player link on the big screen, keep the host link to yourself. Any
+phone on the same WiFi can join — no app, no login.
+
+For UI work, run the two halves separately so you get hot reload:
+
+```bash
+npm run server
+```
+
+```bash
+npm run dev
+```
+
+Vite proxies websockets through to the server, so open the dev URL instead.
+
+Requires Node 20+ (developed on Node 24).
+
+## How a game runs
+
+1. **Lobby** — the host picks rounds and seconds per round. Players join with a
+   nickname and appear as coloured tiles. The host starts when everyone is in.
+2. **Round** — the host screen shows the panorama and a countdown. Players see
+   only a map, a timer and a Guess button. The round ends when the clock runs
+   out or everyone has locked in, whichever comes first. The host can also end
+   it early.
+3. **Reveal** — the host map shows every player's pin labelled with their name,
+   lines back to the true spot, and the updated leaderboard. Each player sees
+   their own distance, points and rank.
+4. **Final** — podium plus full standings on both screens.
+
+A player whose phone drops and rejoins under the same nickname reclaims their
+seat and their score. A player who misses the buzzer scores zero for that
+round.
+
+### The host link
+
+The host console is gated on a key checked server-side, not a public route. It
+is generated on startup and printed to the terminal; set `HOST_KEY` to keep it
+stable:
+
+```bash
+HOST_KEY=some-long-random-string npm start
+```
+
+The key travels in the socket handshake, is never bundled into the client and
+is never sent to a player. A wrong key gets no host state at all.
+
+## Adding locations
+
+Locations live in [`src/data/locations.js`](src/data/locations.js). The five
+seeded entries are coverage-checked placeholders — replace them.
+
+```bash
+node scripts/parse-streetview.mjs --id 6 --name "Library steps" "<street-view-url>"
+```
+
+It also reads stdin (`pbpaste | node scripts/parse-streetview.mjs`), resolves
+`maps.app.goo.gl` short links, and warns if the coordinates fall outside the
+campus map bounds.
+
+**Your own photos.** Give a location an `imageUrl` and the host screen shows
+that image instead of the Street View embed. This sidesteps Google's coverage
+gaps, which are real: several plausible campus coordinates return "No Street
+View available."
+
+**About `embedUrl`.** A Street View *share* URL does not contain the `pb=`
+token a `google.com/maps/embed` iframe needs — that only exists in the
+**Share → Embed a map** tab. The script emits the keyless
+`maps.google.com/maps?...&output=svembed` form, which it can build from
+lat/lng/heading alone. That endpoint is undocumented; if Google breaks it,
+paste a `pb=` URL into `embedUrl` by hand. Both render.
+
+Round counts above the number of loaded locations are disabled, since locations
+never repeat within a game.
+
+## Scoring
+
+`5000 * exp(-distanceMetres / 120)`, flat 5000 under 10 m, summed across
+rounds. Ties break toward whoever locked in first.
+
+On a campus this small a decay constant of 120 is punishing — a 300 m miss
+scores about 410, and a full game of plausible guesses lands near 14% of the
+maximum. `DECAY_METRES` in [`src/lib/game.js`](src/lib/game.js) is one line;
+200–250 gives a curve that feels like scoring rather than a wall.
+
+| What | Where |
+| --- | --- |
+| Scoring curve, default round seconds | [`src/lib/game.js`](src/lib/game.js) |
+| Map centre, zoom, campus bounds | [`src/lib/map.js`](src/lib/map.js) |
+| Colours and animations | [`src/index.css`](src/index.css) |
+| Game rules, timer, payloads | [`server/room.mjs`](server/room.mjs) |
+
+## Anti-cheat
+
+**Players never receive the answer.** The server is authoritative: a player
+socket gets the round number and the deadline, nothing else. Coordinates, the
+`embedUrl` and the `imageUrl` are withheld until the round closes, so there is
+nothing to read out of devtools. This is a real guarantee, unlike the solo
+build's cosmetic overlays.
+
+The host screen still renders Google's embed, which leaks in two places —
+checked against the live iframe, and **not** where you would expect:
+
+- **Top-left** — a title plus a "View on Google Maps" link. The title is often
+  the actual place name (two test coordinates rendered "Khlong Nueng, Pathum
+  Thani").
+- **Bottom strip** — "Keyboard shortcuts | © Google | Terms | Report a
+  problem", where "Report a problem" carries the coordinates.
+
+Both are covered with opaque overlays that also block the links. That only
+matters if players can see the host's browser chrome; on a projector it is
+moot. If you switch a location to a `pb=` embed, re-check the corners — that
+variant places its chrome differently.
+
+## Deploy
+
+The game needs a **long-lived Node process** for the websocket, the shared game
+state and the round timer. That rules out running the whole thing on a purely
+static host.
+
+### Option A — one deploy on Render (recommended)
+
+Render serves the built client and the websocket from a single domain, so both
+portals live under one URL and there is no CORS to configure.
+
+1. Push this folder to GitHub.
+2. Render → **New → Web Service** → pick the repo. `render.yaml` supplies the
+   build and start commands and the health check.
+3. In **Environment**, set `HOST_KEY` to a long random string. Generate one:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+   ```
+
+4. Optionally set `PUBLIC_URL` to your Render URL so the boot log prints your
+   real links instead of a LAN address.
+
+You get:
+
+| Portal | URL |
+| --- | --- |
+| Players (QR points here) | `https://<app>.onrender.com/` |
+| Host console | `https://<app>.onrender.com/?host=<HOST_KEY>` |
+
+### Option B — client on Netlify, server on Render
+
+Use this if you specifically want Netlify. Deploy the server first (steps
+above), then:
+
+1. Netlify → **Add new site** → pick the repo. `netlify.toml` sets the build
+   command, the publish directory and the SPA redirect.
+2. In **Site settings → Environment variables**, set:
+
+   ```
+   VITE_SERVER_URL = https://<your-server>.onrender.com
+   ```
+
+   Vite inlines this at build time, so changing it requires a redeploy.
+3. On the Render service, set `ALLOWED_ORIGINS` to your Netlify origin:
+
+   ```
+   ALLOWED_ORIGINS = https://<your-site>.netlify.app
+   ```
+
+   Miss this and browsers block the socket — the page loads but sits on
+   "Reconnecting". With it set, other origins are refused.
+
+Both portals are then on the Netlify domain; the Render service is only spoken
+to over the socket.
+
+### Joining
+
+The host lobby shows a **QR code of the player URL**, sized for a projector.
+Participants point a phone camera at it and land straight on the join screen
+over the public internet — no shared WiFi, no app, no login. There is a
+**Copy join link** button next to it.
+
+The QR encodes the player URL only. It never contains `?host=`, so projecting
+it cannot leak the host link.
+
+### The host link
+
+The host console is the same site with `?host=<HOST_KEY>`, checked server-side
+on the socket handshake. It is never bundled into the client and never sent to
+a player; a wrong key gets no host state at all.
+
+Hand that one URL to whoever is operating. Treat it like a password — on a
+public deploy, anyone holding it can start rounds and see answers. Rotate it by
+changing `HOST_KEY` and restarting.
+
+### Free-tier cold starts
+
+Render's free plan sleeps a service after about 15 minutes idle, and the next
+request pays a cold start of roughly a minute. Before an event, open
+`https://<app>.onrender.com/healthz` to wake it, or point a free uptime pinger
+at that path. A paid instance removes the problem.
+
+### Running it locally instead
+
+For a one-off on campus with no hosting at all, `npm start` on your laptop
+still works — it prints a LAN link everyone on the same WiFi can use.
+
+The solo game at `/?solo=1` is fully static and would deploy anywhere on its
+own, Netlify included.
+
+## Stack
+
+React 19 · Vite · Tailwind v4 · Leaflet · Socket.IO · Express.
+
+UI primitives in `src/components/ui/` follow shadcn/ui conventions (CVA
+variants, a `cn()` merge helper, copy-owned source) but were written directly
+rather than pulled through the `shadcn` CLI.
