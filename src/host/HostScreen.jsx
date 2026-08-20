@@ -394,7 +394,7 @@ function HostReveal({ state, emit }) {
           <Leaderboard rows={state.leaderboard} />
         </div>
         <Button size="lg" className="mt-4 w-full" onClick={() => emit('host:next')}>
-          {isLast ? 'Final results' : 'Next round'}
+          {isLast ? 'Final results' : 'Next place in AIT'}
         </Button>
       </aside>
     </div>

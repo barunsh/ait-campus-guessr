@@ -50,7 +50,7 @@ export function ResultScreen({ result, isLastRound, onNext }) {
           </div>
 
           <Button size="lg" className="mt-5 w-full" onClick={onNext}>
-            {isLastRound ? 'See results' : 'Next round'}
+            {isLastRound ? 'See results' : 'Next place in AIT'}
           </Button>
         </div>
       </div>
